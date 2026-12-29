@@ -1,0 +1,33 @@
+PackageIdentifier: RealTask.Task-Code
+PackageVersion: {{VERSION}}
+DefaultLocale: en-US
+ManifestVersion: 1.9.0
+PackageLocale: en-US
+Publisher: RealTask
+PackageName: TASK CODE
+License: MIT
+ShortDescription: Fast terminal coding agent written in Rust
+Tags:
+  - ai
+  - coding-agent
+  - cli
+  - terminal
+Moniker: taskcode
+Installers:
+  - Architecture: x64
+    InstallerType: zip
+    InstallerUrl: https://github.com/RealTask/Task-Code/releases/download/v{{VERSION}}/taskcode-v{{VERSION}}-x86_64-pc-windows-msvc.zip
+    InstallerSha256: {{SHA256_WIN_X64}}
+    NestedInstallerType: portable
+    NestedInstallerFiles:
+      - RelativeFilePath: taskcode-v{{VERSION}}-x86_64-pc-windows-msvc/taskcode.exe
+        PortableCommandAlias: taskcode
+  - Architecture: arm64
+    InstallerType: zip
+    InstallerUrl: https://github.com/RealTask/Task-Code/releases/download/v{{VERSION}}/taskcode-v{{VERSION}}-aarch64-pc-windows-msvc.zip
+    InstallerSha256: {{SHA256_WIN_ARM64}}
+    NestedInstallerType: portable
+    NestedInstallerFiles:
+      - RelativeFilePath: taskcode-v{{VERSION}}-aarch64-pc-windows-msvc/taskcode.exe
+        PortableCommandAlias: taskcode
+ManifestType: full

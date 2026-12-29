@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  WiX Toolset 3.x installer for TASK CODE (per-user, no elevation required).
+  Build with:
+    candle.exe -dVersion=0.2.0 -dSourceDir=... packaging\windows\taskcode.wxs
+    light.exe -out taskcode.msi taskcode.wixobj
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*"
+           Name="TASK CODE"
+           Language="1033"
+           Version="$(var.Version)"
+           Manufacturer="RealTask"
+           UpgradeCode="5C0B4E1A-9A3F-4D52-8E6B-1F2C7A9D4B10">
+    <Package InstallerVersion="200"
+             Compressed="yes"
+             InstallScope="perUser"
+             Description="Fast terminal coding agent" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of TASK CODE is already installed."
+                  AllowSameVersionUpgrades="yes" />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="ProgramsFolder" Name="Programs">
+          <Directory Id="INSTALLFOLDER" Name="taskcode">
+            <Component Id="TaskCodeExe" Guid="*">
+              <File Id="TaskCodeExeFile"
+                    Source="$(var.SourceDir)\taskcode.exe"
+                    KeyPath="yes" />
+              <Environment Id="TaskCodeUserPath"
+                           Name="PATH"
+                           Value="[INSTALLFOLDER]"
+                           Permanent="no"
+                           Part="last"
+                           Action="set"
+                           System="no" />
+              <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+    </Directory>
+
+    <Feature Id="Complete" Title="TASK CODE" Level="1" Absent="disallow">
+      <ComponentRef Id="TaskCodeExe" />
+    </Feature>
+  </Product>
+</Wix>
