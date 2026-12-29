@@ -113,9 +113,13 @@ impl Default for SafetySection {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct UiSection {
-    /// `dark`, `light` or `neon`.
+    /// `dark`, `light`, `warm`, `neon` or `mono`.
     pub theme: String,
     pub anim: bool,
+    /// Enable mouse wheel scrolling in the interactive UI.
+    pub mouse: bool,
+    /// Show the keybinding hint bar at the bottom.
+    pub hints: bool,
 }
 
 impl Default for UiSection {
@@ -123,6 +127,8 @@ impl Default for UiSection {
         Self {
             theme: "dark".into(),
             anim: true,
+            mouse: true,
+            hints: true,
         }
     }
 }

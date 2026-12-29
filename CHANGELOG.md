@@ -4,6 +4,18 @@ All notable changes to TASK CODE are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Production-grade TUI overhaul: semantic colour palettes with five themes
+  (`dark`, `light`, `warm`, `neon`, `mono`), Markdown transcript rendering with
+  syntax/diff tinting, structured tool cards with timing and expandable output,
+  contextual status bar, scrollbar, dynamic multiline composer and key hints.
+- Inline `/` command and `@` file completion, filterable command palette
+  (`Ctrl+P`), keybindings overlay (`?`), todos sidebar (`Ctrl+B`), mouse wheel
+  scrolling, and full word/line editing shortcuts.
+
 ## [0.2.0] - 2026-01-01
 
 ### Added

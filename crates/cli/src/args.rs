@@ -40,7 +40,7 @@ pub struct Args {
     #[arg(long)]
     pub no_anim: bool,
 
-    /// Theme: dark, light, neon.
+    /// Theme: dark, light, warm, neon, mono.
     #[arg(long)]
     pub theme: Option<String>,
 

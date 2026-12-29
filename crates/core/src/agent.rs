@@ -55,6 +55,11 @@ pub enum AgentEvent {
         context_pct: u8,
     },
     Info(String),
+    /// Model or permission mode changed outside a normal turn.
+    Status {
+        model: String,
+        mode: Mode,
+    },
     TurnFinished {
         text: String,
     },

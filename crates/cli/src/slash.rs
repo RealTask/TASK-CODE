@@ -4,6 +4,63 @@ use taskcode_core::loops::{parse_loop_command, LoopCommand};
 use taskcode_core::session::Session;
 use taskcode_safety::Mode;
 
+/// Built-in commands with descriptions and argument hints, used by the TUI
+/// completion popup and command palette.
+pub const BUILTIN_COMMANDS: &[(&str, &str, &str)] = &[
+    ("help", "show all commands and shortcuts", ""),
+    ("model", "show or switch the model", "[name]"),
+    (
+        "mode",
+        "set permission mode",
+        "[plan|ask|auto-edit|full-auto]",
+    ),
+    ("plan", "switch to read-only plan mode", ""),
+    ("clear", "clear the conversation", ""),
+    ("compact", "summarize older context now", ""),
+    ("resume", "resume the latest or a specific session", "[id]"),
+    ("sessions", "list saved sessions in this project", ""),
+    ("undo", "restore files from the last checkpoint", ""),
+    ("diff", "show git diff of the working tree", ""),
+    ("cost", "show tokens, turns and cost", ""),
+    ("init", "create TASKCODE.md project rules", ""),
+    ("skills", "list available skills", ""),
+    ("skill", "load and show a skill", "<name>"),
+    ("commands", "list custom commands", ""),
+    ("mcp", "show MCP servers and tools", ""),
+    (
+        "theme",
+        "switch theme (dark/light/warm/neon/mono)",
+        "[name]",
+    ),
+    ("todos", "toggle the todos sidebar", ""),
+    ("loop", "repeat a prompt on a timer", "<interval> <prompt>"),
+    (
+        "goal",
+        "work until a check command passes",
+        "<prompt> --check <cmd>",
+    ),
+    ("fix", "run tests and fix failures until green", ""),
+    ("review-loop", "subagent review and fix loop", ""),
+    ("exit", "quit TASK CODE", ""),
+];
+
+/// Return all available commands (built-ins plus project custom commands).
+pub fn command_items(agent: &Agent) -> Vec<taskcode_tui::CommandItem> {
+    use taskcode_tui::CommandItem;
+    let mut items: Vec<CommandItem> = BUILTIN_COMMANDS
+        .iter()
+        .map(|(name, desc, hint)| CommandItem::new(*name, *desc, *hint))
+        .collect();
+    for cmd in agent.commands.list() {
+        items.push(CommandItem::new(
+            cmd.name.clone(),
+            cmd.description.clone(),
+            cmd.argument_hint.clone().unwrap_or_default(),
+        ));
+    }
+    items
+}
+
 pub const HELP: &str = "\
 Commands:
   /help                 show this help
@@ -23,14 +80,16 @@ Commands:
   /commands             list custom commands from .taskcode/commands
   /<command> [args]     run a custom command
   /mcp                  show MCP servers and tools
-  /theme [name]         show or switch theme (dark, light, neon)
+  /theme [name]         show or switch theme (dark, light, warm, neon, mono)
+  /todos                toggle the todos sidebar
   /loop <interval> <p>  repeat a prompt on a timer (e.g. /loop 5m check the build)
   /goal <p> --check \"<cmd>\"  work until the check command passes
   /fix                  run tests and fix failures until green
   /review-loop          subagent reviews changes, you fix, up to 3 rounds
   /exit                 quit
 
-Keys: Enter send · Alt+Enter newline · Esc cancel · PgUp/PgDn scroll · Ctrl+T theme · Ctrl+C quit";
+Keys: ⏎ send · ⇧⏎ newline · Tab autocomplete · @ files · Ctrl+P palette · ? help
+      PgUp/PgDn/wheel scroll · Ctrl+B todos · Ctrl+T theme · Ctrl+L clear · Esc cancel";
 
 /// Result of handling a slash command.
 #[derive(Debug, PartialEq, Eq)]

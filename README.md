@@ -101,8 +101,10 @@ output_cost_per_mtok = 15.0
 mode = "ask"                  # plan | ask | auto-edit | full-auto
 
 [ui]
-theme = "dark"                # dark | light | neon
+theme = "dark"                # dark | light | warm | neon | mono
 anim = true
+mouse = true                  # mouse wheel scroll in the TUI
+hints = true                  # show the keybinding hint bar
 ```
 
 ### Providers
@@ -166,16 +168,43 @@ Network errors are retried twice with exponential backoff. `Esc` cancels
 cleanly at any point. Context is compacted automatically above 80% of
 `context_tokens` by summarizing older turns.
 
+### Interactive UI
+
+The terminal UI is built around a fast, low-noise workflow:
+
+- **Markdown transcript** — headings, lists, inline code, links, emphasis and
+  fenced code blocks with basic syntax and diff tinting.
+- **Structured tool cards** — each tool call shows its summary, status, elapsed
+  time and an inline preview; press `Enter` on an empty input or `Ctrl+O` to
+  inspect the full output in a scrollable modal.
+- **Inline completion** — `/` suggests built-in and custom commands, `@`
+  suggests project files for reference. Use `Tab` or `↑↓` to browse.
+- **Command palette** (`Ctrl+P`) — filter and launch any command.
+- **Context header** — model, permission mode, context usage bar, session cost,
+  branch and turn progress, with a toggleable todos sidebar (`Ctrl+B`).
+- **Five themes** — `dark`, `light`, `warm`, `neon`, `mono`.
+- **Mouse wheel scrolling** and a scrollbar with a "lines below" indicator.
+
 ### Keyboard
 
 | Key | Action |
 | --- | --- |
-| `Enter` | send |
-| `Alt+Enter` / `Ctrl+J` | newline |
-| `Esc` | cancel the running turn / clear input |
-| `PgUp` / `PgDn` | scroll the chat |
-| `Up` / `Down` | input history |
+| `Enter` | send, or inspect last tool output when input is empty |
+| `Shift+Enter` / `Alt+Enter` / `Ctrl+J` | newline |
+| `Tab` / `↑↓` | accept or browse inline completion |
+| `Esc` | cancel the running turn, dismiss overlay, or clear input |
+| `PgUp` / `PgDn` / mouse wheel | scroll the chat |
+| `Up` / `Down` | input history (empty input) or multiline cursor movement |
+| `Ctrl+W` / `Ctrl+U` / `Ctrl+K` | delete word / to line start / to line end |
+| `Alt+←` / `Alt+→` | move by word |
+| `Ctrl+P` | command palette |
+| `Ctrl+B` | toggle todos sidebar |
+| `Ctrl+G` | toggle header metrics |
+| `Ctrl+O` | inspect last tool output |
+| `Ctrl+L` | clear conversation |
+| `Ctrl+S` | list saved sessions |
 | `Ctrl+T` | cycle theme |
+| `?` | keybindings help |
 | `Ctrl+C` / `Ctrl+D` (empty input) | quit |
 
 ### Slash commands
@@ -198,7 +227,8 @@ cleanly at any point. Context is compacted automatically above 80% of
 | `/commands` | list custom commands from `.taskcode/commands` |
 | `/<command> [args]` | run a custom command |
 | `/mcp` | MCP servers and tools |
-| `/theme [dark\|light\|neon]` | show or switch theme |
+| `/theme [dark\|light\|warm\|neon\|mono]` | show or switch theme |
+| `/todos` | toggle the todos sidebar |
 | `/loop <interval> <prompt>` | repeat a prompt on a timer (`30s`, `5m`, `1h`) |
 | `/goal <prompt> --check "<cmd>"` | work until the check exits 0 |
 | `/fix` | run tests, fix failures, repeat until green |
@@ -219,7 +249,7 @@ Options:
       --mode <MODE>        plan | ask | auto-edit | full-auto
       --model <NAME>       override model
       --provider <KIND>    anthropic | openai | openrouter | deepseek | gemini | ...
-      --theme <NAME>       dark | light | neon
+      --theme <NAME>       dark | light | warm | neon | mono
       --no-anim            disable boot animation and animated widgets
   -y, --yes                approve tool calls without prompting (headless)
       --max-turns <N>      override [agent] max_turns
@@ -392,7 +422,7 @@ crates/
   safety/  permission modes, destructive-command detection, redaction, checkpoints, sandbox detection
   skills/  skill loader/registry and 10 built-in SKILL.md files
   mcp/     stdio MCP client
-  tui/     ratatui UI: state, key handling, themes, animations
+  tui/     ratatui UI: state, Markdown renderer, key handling, themes, animations
 install.sh / install.ps1 / uninstall.sh   platform installers
 Makefile, Dockerfile, packaging/          local builds, container, deb/rpm and Homebrew templates
 docs/INSTALL.md                           detailed installation guide

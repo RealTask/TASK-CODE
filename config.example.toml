@@ -29,8 +29,10 @@ loop_max_rounds = 10
 mode = "ask"
 
 [ui]
-theme = "dark"                # dark | light | neon
+theme = "dark"                # dark | light | warm | neon | mono
 anim = true
+mouse = true                  # mouse wheel scroll in the TUI
+hints = true                  # show the keybinding hint bar
 
 [tools]
 bash_timeout_ms = 120000

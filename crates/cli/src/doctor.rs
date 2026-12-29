@@ -142,9 +142,11 @@ pub fn run(root: &Path, config: &Config) -> Result<i32> {
         false,
         "ui",
         &format!(
-            "theme {}, animation {}",
+            "theme {}, animation {}, mouse {}, hints {}",
             config.ui.theme,
-            if config.ui.anim { "on" } else { "off" }
+            if config.ui.anim { "on" } else { "off" },
+            if config.ui.mouse { "on" } else { "off" },
+            if config.ui.hints { "on" } else { "off" }
         ),
     );
 
