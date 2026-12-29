@@ -57,8 +57,11 @@ docker run --rm -it -e ANTHROPIC_API_KEY -v "$PWD:/workspace" taskcode doctor
 ```
 
 Install scripts verify SHA-256 checksums, add `~/.local/bin` to your `PATH`, and
-install shell completions. See [`docs/INSTALL.md`](docs/INSTALL.md) for all
-options, package managers, manual installs, uninstall and troubleshooting.
+install shell completions. On older Linux distributions, pass `--musl` to
+`install.sh` to use the static musl build. Native installers (`.pkg` for macOS,
+`.msi` for Windows) and `.deb`/`.rpm`/`.apk` packages are attached to each
+release. See [`docs/INSTALL.md`](docs/INSTALL.md) for all options, package
+managers, manual installs, uninstall and troubleshooting.
 
 ### Quick start
 
@@ -457,10 +460,20 @@ denial, subagents, `/goal`, compaction, skills, checkpoints, custom commands,
 sessions CLI, shell completions and installer smoke tests. CI runs fmt, clippy,
 tests and a release build on Linux, macOS and Windows, plus script checks.
 
-Releases are built by `.github/workflows/release.yml` when a `v*` tag is
-pushed. The workflow produces archives for Linux x86_64/arm64, macOS
-Intel/Apple Silicon and Windows x64, `.deb` and `.rpm` packages, `SHA256SUMS`,
-and a generated Homebrew formula.
+Releases are built by `.github/workflows/release.yml` when a `v*` tag is pushed
+(or via manual workflow dispatch with a tag). The matrix covers **8 targets**:
+
+| Platform | Targets | Archives | Native installers / packages |
+| --- | --- | --- | --- |
+| Linux | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | `.tar.gz` | `.deb`, `.rpm`, `.apk` (glibc) |
+| macOS | `x86_64-apple-darwin`, `aarch64-apple-darwin` | `.tar.gz` | universal `.pkg` |
+| Windows | `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc` | `.zip` | per-user `.msi` |
+
+Every release also publishes `SHA256SUMS`, provenance attestations, and
+generated manifests for **Homebrew** (`taskcode.rb`), **Scoop** (`taskcode.json`)
+and **Winget** (`RealTask.Task-Code.yaml`). Run
+`sh scripts/verify-release.sh <release-dir> <version>` to validate a release
+directory locally.
 
 ### Known limits
 

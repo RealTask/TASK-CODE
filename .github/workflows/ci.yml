@@ -47,6 +47,8 @@ jobs:
           sh -n install.sh
           sh -n uninstall.sh
           sh -n scripts/gen-homebrew-formula.sh
+          sh -n scripts/gen-package-manifests.sh
+          sh -n scripts/verify-release.sh
       - name: ShellCheck
         uses: ludeeus/action-shellcheck@2.0.0
         with:
@@ -54,9 +56,10 @@ jobs:
           ignore_paths: target
       - name: Installer smoke test
         run: |
-          chmod +x install.sh uninstall.sh scripts/gen-homebrew-formula.sh
+          chmod +x install.sh uninstall.sh scripts/gen-homebrew-formula.sh scripts/gen-package-manifests.sh scripts/verify-release.sh
           ./install.sh --help > /dev/null
           ./install.sh --dry-run --version 0.2.0 --dir "$RUNNER_TEMP/taskcode-bin"
+          ./install.sh --dry-run --musl --version 0.2.0 --dir "$RUNNER_TEMP/taskcode-bin"
           ./install.sh --dry-run --from-source --dir "$RUNNER_TEMP/taskcode-bin"
           ./uninstall.sh --help > /dev/null
           ./uninstall.sh --dry-run --dir "$RUNNER_TEMP/taskcode-bin"

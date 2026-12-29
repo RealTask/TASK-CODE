@@ -8,7 +8,7 @@ VERSION := $(shell sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
 TARGET := $(shell rustc -vV 2>/dev/null | sed -n 's/^host: //p')
 DIST_DIR ?= dist
 
-.PHONY: help all build release test fmt fmt-check clippy check install uninstall completions dist clean docker package
+.PHONY: help all build release test fmt fmt-check clippy check install uninstall completions dist verify-release clean docker package
 
 help:
 	@echo "TASK CODE $(VERSION) — make targets"
@@ -24,7 +24,8 @@ help:
 	@echo "  make uninstall    Remove the installed binary and completions"
 	@echo "  make completions  Generate shell completions into $(DIST_DIR)/completions"
 	@echo "  make dist         Build a local release archive and SHA256SUMS"
-	@echo "  make package      Build .deb and .rpm (requires nfpm)"
+	@echo "  make package      Build .deb, .rpm and .apk (requires nfpm)"
+	@echo "  make verify-release Verify dist/ against SHA256SUMS"
 	@echo "  make docker       Build the Docker image taskcode:$(VERSION)"
 	@echo "  make clean        Remove build artifacts"
 
@@ -92,7 +93,12 @@ package: release
 		nfpm pkg --config packaging/nfpm.yaml --target "$(DIST_DIR)" --packager deb
 	@ARCH=$$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/') VERSION="$(VERSION)" \
 		nfpm pkg --config packaging/nfpm.yaml --target "$(DIST_DIR)" --packager rpm
+	@ARCH=$$(uname -m) VERSION="$(VERSION)" \
+		nfpm pkg --config packaging/nfpm.yaml --target "$(DIST_DIR)" --packager apk
 	@echo "Wrote packages to $(DIST_DIR)"
+
+verify-release:
+	@sh scripts/verify-release.sh "$(DIST_DIR)" "$(VERSION)"
 
 docker:
 	docker build --build-arg VERSION=$(VERSION) -t taskcode:$(VERSION) -t taskcode:latest .

@@ -6,6 +6,7 @@
 #   sh install.sh --version 0.2.0
 #   sh install.sh --dir "$HOME/bin"
 #   sh install.sh --from-source
+#   sh install.sh --musl
 #   sh install.sh --uninstall
 #
 # Environment variables:
@@ -14,6 +15,7 @@
 #   TASKCODE_NO_MODIFY_PATH set to 1 to skip shell profile edits
 #   TASKCODE_NO_COMPLETIONS set to 1 to skip shell completions
 #   TASKCODE_FROM_SOURCE    set to 1 to build from source
+#   TASKCODE_MUSL           set to 1 to use static musl builds on Linux
 
 set -eu
 
@@ -24,6 +26,7 @@ INSTALL_DIR="${TASKCODE_INSTALL_DIR:-${HOME:-}/.local/bin}"
 FROM_SOURCE="${TASKCODE_FROM_SOURCE:-0}"
 NO_MODIFY_PATH="${TASKCODE_NO_MODIFY_PATH:-0}"
 NO_COMPLETIONS="${TASKCODE_NO_COMPLETIONS:-0}"
+MUSL="${TASKCODE_MUSL:-0}"
 UNINSTALL=0
 PURGE=0
 DRY_RUN=0
@@ -44,6 +47,7 @@ Options:
   -v, --version <ver>    Install a specific version (for example 0.2.0 or v0.2.0)
   -d, --dir <path>       Install directory (default: ~/.local/bin)
       --from-source      Build and install with Cargo instead of a release archive
+      --musl             Use the static musl build on Linux (for older glibc)
       --no-modify-path   Do not edit shell profiles to add the install directory
       --no-completions   Do not install shell completions
       --uninstall        Remove the binary, completions and PATH entries
@@ -53,7 +57,7 @@ Options:
 
 Environment:
   TASKCODE_VERSION, TASKCODE_INSTALL_DIR, TASKCODE_FROM_SOURCE,
-  TASKCODE_NO_MODIFY_PATH, TASKCODE_NO_COMPLETIONS
+  TASKCODE_NO_MODIFY_PATH, TASKCODE_NO_COMPLETIONS, TASKCODE_MUSL
 
 Examples:
   curl -fsSL https://raw.githubusercontent.com/RealTask/Task-Code/main/install.sh | sh
@@ -121,6 +125,10 @@ while [ $# -gt 0 ]; do
             FROM_SOURCE=1
             shift
             ;;
+        --musl)
+            MUSL=1
+            shift
+            ;;
         --no-modify-path)
             NO_MODIFY_PATH=1
             shift
@@ -179,8 +187,12 @@ detect_target() {
         *) die "unsupported architecture: $arch" ;;
     esac
     case "${os}-${arch}" in
-        linux-x86_64) echo "x86_64-unknown-linux-gnu" ;;
-        linux-aarch64) echo "aarch64-unknown-linux-gnu" ;;
+        linux-x86_64)
+            if [ "$MUSL" = "1" ]; then echo "x86_64-unknown-linux-musl"; else echo "x86_64-unknown-linux-gnu"; fi
+            ;;
+        linux-aarch64)
+            if [ "$MUSL" = "1" ]; then echo "aarch64-unknown-linux-musl"; else echo "aarch64-unknown-linux-gnu"; fi
+            ;;
         macos-x86_64) echo "x86_64-apple-darwin" ;;
         macos-aarch64) echo "aarch64-apple-darwin" ;;
         *) die "no prebuilt binary for ${os}/${arch}; try --from-source" ;;

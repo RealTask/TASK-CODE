@@ -79,6 +79,7 @@ PascalCase parameter names):
 | `--version <ver>` / `-Version` | Install a specific version, for example `0.2.0` or `v0.2.0` |
 | `--dir <path>` / `-InstallDir` | Install directory (default: `~/.local/bin` or `%LOCALAPPDATA%\Programs\taskcode`) |
 | `--from-source` / `-FromSource` | Build and install with Cargo instead of a release archive |
+| `--musl` | Use the static musl build on Linux (Linux `install.sh` only) |
 | `--no-modify-path` / `-NoModifyPath` | Do not edit shell profiles or the user `PATH` |
 | `--no-completions` / `-NoCompletions` | Do not install shell completions |
 | `--uninstall` / `-Uninstall` | Remove the binary, completions and `PATH` entries |
@@ -88,8 +89,8 @@ PascalCase parameter names):
 
 Environment variables for `install.sh`: `TASKCODE_VERSION`,
 `TASKCODE_INSTALL_DIR`, `TASKCODE_FROM_SOURCE`, `TASKCODE_NO_MODIFY_PATH`,
-`TASKCODE_NO_COMPLETIONS`. The Windows installer reads `TASKCODE_VERSION` and
-`TASKCODE_INSTALL_DIR`.
+`TASKCODE_NO_COMPLETIONS`, `TASKCODE_MUSL`. The Windows installer reads
+`TASKCODE_VERSION` and `TASKCODE_INSTALL_DIR`.
 
 ## Manual install from a release
 
@@ -98,11 +99,14 @@ Environment variables for `install.sh`: `TASKCODE_VERSION`,
 
    | Platform | Archive |
    | --- | --- |
-   | Linux x86_64 | `taskcode-v<version>-x86_64-unknown-linux-gnu.tar.gz` |
-   | Linux arm64 | `taskcode-v<version>-aarch64-unknown-linux-gnu.tar.gz` |
+   | Linux x86_64 (glibc) | `taskcode-v<version>-x86_64-unknown-linux-gnu.tar.gz` |
+   | Linux arm64 (glibc) | `taskcode-v<version>-aarch64-unknown-linux-gnu.tar.gz` |
+   | Linux x86_64 (static musl) | `taskcode-v<version>-x86_64-unknown-linux-musl.tar.gz` |
+   | Linux arm64 (static musl) | `taskcode-v<version>-aarch64-unknown-linux-musl.tar.gz` |
    | macOS Intel | `taskcode-v<version>-x86_64-apple-darwin.tar.gz` |
    | macOS Apple Silicon | `taskcode-v<version>-aarch64-apple-darwin.tar.gz` |
    | Windows x64 | `taskcode-v<version>-x86_64-pc-windows-msvc.zip` |
+   | Windows arm64 | `taskcode-v<version>-aarch64-pc-windows-msvc.zip` |
 
 2. Verify the checksum with the release `SHA256SUMS` file:
 
@@ -162,19 +166,58 @@ The image runs as a non-root user, includes `git` and `bash`, and uses
 `/workspace` as the working directory. Mount the project you want to edit at
 `/workspace` and pass your provider API key as an environment variable.
 
-## Package managers
+## Native installers and package managers
 
-Every release includes `.deb` and `.rpm` packages for Linux x86_64 and arm64:
+### macOS
+
+Install the universal `.pkg` (Intel + Apple Silicon) with the GUI installer or:
+
+```bash
+sudo installer -pkg taskcode-v0.2.0-universal-apple-darwin.pkg -target /
+```
+
+It installs `taskcode` into `/usr/local/bin`.
+
+### Windows
+
+Each release includes per-user `.msi` installers for x64 and arm64. Double-click
+the matching `.msi`, or install silently:
+
+```powershell
+msiexec /i taskcode-v0.2.0-x86_64-pc-windows-msvc.msi /qn
+```
+
+The installer places `taskcode.exe` in `%LOCALAPPDATA%\Programs\taskcode` and
+adds that directory to your user `PATH`. No administrator privileges required.
+
+### Linux
+
+Every release includes `.deb`, `.rpm` and `.apk` packages for glibc builds on
+x86_64 and arm64 (static musl builds are available as tarballs via
+`install.sh --musl`):
 
 ```bash
 sudo dpkg -i taskcode_0.2.0_amd64.deb
-sudo rpm -i taskcode-0.2.0.x86_64.rpm
+sudo rpm -i taskcode-0.2.0-1.x86_64.rpm
+sudo apk add --allow-untrusted taskcode-0.2.0-x86_64.apk
 ```
 
-A generated Homebrew formula is attached to each release as `taskcode.rb`:
+### Package-manager manifests
+
+Each release attaches generated manifests for:
+
+| Manifest | Manager | Install |
+| --- | --- | --- |
+| `taskcode.rb` | Homebrew (macOS + Linux) | `brew install --formula ./taskcode.rb` |
+| `taskcode.json` | Scoop (Windows) | `scoop install ./taskcode.json` |
+| `RealTask.Task-Code.yaml` | Winget (Windows) | `winget install --manifest RealTask.Task-Code.yaml` |
+
+All release archives, installers and packages are listed in `SHA256SUMS`, and
+signed build provenance attestations are published via Sigstore. Verify a
+downloaded release directory with:
 
 ```bash
-brew install --formula ./taskcode.rb
+sh scripts/verify-release.sh <release-dir> 0.2.0
 ```
 
 ## Shell completions
@@ -249,8 +292,11 @@ and credentials in `~/.taskcode` are kept unless you pass `--purge` / `-Purge`.
 updated. Retry the install. Never bypass checksum verification.
 
 **No release asset for my platform** — the prebuilt binaries cover Linux
-x86_64/arm64, macOS Intel/Apple Silicon and Windows x64. On other platforms
-build from source with `--from-source`.
+x86_64/arm64 (glibc and static musl), macOS Intel/Apple Silicon and Windows
+x64/arm64. On other platforms build from source with `--from-source`.
+
+**GLIBC_2.xx not found on Linux** — your distribution is older than the build
+host. Run `sh install.sh --musl` to install the statically linked musl binary.
 
 **Install directory is not writable** — pass `--dir "$HOME/.local/bin"` or
 choose a directory you own. Avoid `sudo` unless you really want a system-wide

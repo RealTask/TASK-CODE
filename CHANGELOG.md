@@ -6,6 +6,18 @@ All notable changes to TASK CODE are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Full cross-platform release matrix: 8 build targets covering Linux
+  x86_64/arm64 (glibc and static musl), macOS Intel/Apple Silicon and Windows
+  x64/arm64, with `workflow_dispatch` support.
+- Native installers: universal macOS `.pkg` (via `lipo`), per-user Windows
+  `.msi` (WiX), and Linux `.deb`, `.rpm` and `.apk` packages.
+- Generated package-manager manifests for Homebrew, Scoop and Winget, plus
+  `SHA256SUMS`, Sigstore build provenance attestations and
+  `scripts/verify-release.sh`.
+- `--musl` / `TASKCODE_MUSL=1` option in `install.sh` for older Linux glibc.
+
 ### Changed
 
 - Production-grade TUI overhaul: semantic colour palettes with five themes

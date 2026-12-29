@@ -4,13 +4,26 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and publish (for example v0.2.0)"
+        required: true
+        type: string
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
+  RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -22,22 +35,45 @@ jobs:
         include:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
+            musl: false
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
+            musl: false
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            musl: true
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            musl: true
           - os: macos-15-intel
             target: x86_64-apple-darwin
+            musl: false
           - os: macos-15
             target: aarch64-apple-darwin
+            musl: false
           - os: windows-latest
             target: x86_64-pc-windows-msvc
+            musl: false
+          - os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            musl: false
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+
+      - name: Install musl toolchain
+        if: matrix.musl
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools
+
       - uses: Swatinem/rust-cache@v2
         with:
           key: release-${{ matrix.target }}
+
       - name: Build
         run: cargo build --release --locked --target ${{ matrix.target }}
 
@@ -46,13 +82,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${RELEASE_TAG#v}"
           NAME="taskcode-v${VERSION}-${{ matrix.target }}"
-          mkdir -p "dist/${NAME}"
+          mkdir -p "dist/${NAME}/completions"
           cp "target/${{ matrix.target }}/release/taskcode" "dist/${NAME}/taskcode"
-          strip "dist/${NAME}/taskcode" || true
-          cp README.md LICENSE config.example.toml install.sh "dist/${NAME}/"
-          chmod +x "dist/${NAME}/taskcode" "dist/${NAME}/install.sh"
+          strip "dist/${NAME}/taskcode" 2>/dev/null || true
+          cp README.md LICENSE config.example.toml install.sh uninstall.sh "dist/${NAME}/"
+          chmod +x "dist/${NAME}/taskcode" "dist/${NAME}/install.sh" "dist/${NAME}/uninstall.sh"
+          for shell in bash zsh fish elvish; do
+            "dist/${NAME}/taskcode" completions "$shell" > "dist/${NAME}/completions/taskcode.${shell}"
+          done
           tar -czf "dist/${NAME}.tar.gz" -C dist "${NAME}"
           rm -rf "dist/${NAME}"
 
@@ -60,12 +99,13 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $version = $env:RELEASE_TAG.TrimStart('v')
           $name = "taskcode-v$version-${{ matrix.target }}"
-          New-Item -ItemType Directory -Path "dist/$name" -Force | Out-Null
+          New-Item -ItemType Directory -Path "dist/$name/completions" -Force | Out-Null
           Copy-Item "target/${{ matrix.target }}/release/taskcode.exe" "dist/$name/taskcode.exe"
           Copy-Item README.md, LICENSE, config.example.toml, install.ps1, install.cmd "dist/$name/"
-          Compress-Archive -Path "dist/$name/*" -DestinationPath "dist/$name.zip" -Force
+          & "dist/$name/taskcode.exe" completions powershell | Out-File -LiteralPath "dist/$name/completions/taskcode.ps1" -Encoding utf8
+          Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip" -Force
           Remove-Item -Recurse -Force "dist/$name"
 
       - uses: actions/upload-artifact@v4
@@ -74,72 +114,223 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  macos-installer:
+    name: macOS universal .pkg installer
+    needs: build
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: taskcode-*-apple-darwin
+          path: artifacts
+          merge-multiple: true
+
+      - name: Build universal package
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${RELEASE_TAG#v}"
+          mkdir -p release pkgroot extract
+          for target in x86_64-apple-darwin aarch64-apple-darwin; do
+            name="taskcode-v${VERSION}-${target}"
+            tar -xzf "artifacts/${name}.tar.gz" -C extract
+          done
+          lipo -create \
+            -output pkgroot/taskcode \
+            "extract/taskcode-v${VERSION}-x86_64-apple-darwin/taskcode" \
+            "extract/taskcode-v${VERSION}-aarch64-apple-darwin/taskcode"
+          chmod 755 pkgroot/taskcode
+          # Record root:wheel ownership so the package installs cleanly into /usr/local/bin.
+          sudo chown -R root:wheel pkgroot
+          pkgbuild \
+            --root pkgroot \
+            --identifier com.realtask.taskcode \
+            --version "$VERSION" \
+            --install-location /usr/local/bin \
+            --ownership preserve \
+            "release/taskcode-v${VERSION}-universal-apple-darwin.pkg"
+          pkgutil --check-signature "release/taskcode-v${VERSION}-universal-apple-darwin.pkg" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taskcode-macos-pkg
+          path: release/*
+          if-no-files-found: error
+
+  windows-installer:
+    name: Windows .msi installer
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: taskcode-*-pc-windows-msvc
+          path: artifacts
+          merge-multiple: true
+
+      - name: Build MSI packages
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = $env:RELEASE_TAG.TrimStart('v')
+          $wixBin = Join-Path ${env:ProgramFiles(x86)} "WiX Toolset v3.14\bin"
+          $candle = Join-Path $wixBin "candle.exe"
+          $light = Join-Path $wixBin "light.exe"
+          if (-not (Test-Path $candle)) { throw "WiX candle.exe not found at $candle" }
+          New-Item -ItemType Directory -Path "release" -Force | Out-Null
+          $stageRoot = Join-Path $env:RUNNER_TEMP "taskcode-msi"
+          foreach ($target in @("x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc")) {
+            $archive = "artifacts/taskcode-v$version-$target.zip"
+            $extract = Join-Path $stageRoot $target
+            New-Item -ItemType Directory -Path $extract -Force | Out-Null
+            Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
+            $sourceDir = Join-Path $extract "taskcode-v$version-$target"
+            $obj = Join-Path $extract "taskcode.wixobj"
+            & $candle -nologo "-dVersion=$version" "-dSourceDir=$sourceDir" -out $obj "packaging/windows/taskcode.wxs"
+            if ($LASTEXITCODE -ne 0) { throw "candle failed for $target" }
+            $msi = "release/taskcode-v$version-$target.msi"
+            & $light -nologo -out $msi $obj
+            if ($LASTEXITCODE -ne 0) { throw "light failed for $target" }
+          }
+          Get-ChildItem release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taskcode-windows-msi
+          path: release/*
+          if-no-files-found: error
+
   release:
     name: Publish release
-    needs: build
+    needs: [build, macos-installer, windows-installer]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
 
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
           merge-multiple: true
 
-      - name: Collect archives and checksums
+      - name: Collect archives and installers
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p release
-          find artifacts -maxdepth 1 -type f \( -name '*.tar.gz' -o -name '*.zip' \) -exec mv {} release/ \;
-          (cd release && sha256sum *.tar.gz *.zip | sort -k2 > SHA256SUMS)
-          cat release/SHA256SUMS
+          find artifacts -maxdepth 1 -type f \
+            \( -name '*.tar.gz' -o -name '*.zip' -o -name '*.pkg' -o -name '*.msi' \) \
+            -exec mv {} release/ \;
+          ls -la release
 
-      - name: Build .deb and .rpm packages
+      - name: Install nfpm
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="${GITHUB_REF_NAME#v}"
-          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
-          export PATH="$(go env GOPATH)/bin:$PATH"
+          NFPM_VERSION="${NFPM_VERSION:-2.49.2}"
+          curl -fsSL "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VERSION}/nfpm_${NFPM_VERSION}_Linux_x86_64.tar.gz" -o /tmp/nfpm.tar.gz
+          mkdir -p /tmp/nfpm
+          tar -xzf /tmp/nfpm.tar.gz -C /tmp/nfpm nfpm
+          sudo install -m 755 /tmp/nfpm/nfpm /usr/local/bin/nfpm
           nfpm --version
+
+      - name: Build Linux packages (.deb, .rpm, .apk)
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${RELEASE_TAG#v}"
           mkdir -p dist
-          for pair in "x86_64:amd64" "aarch64:arm64"; do
-            target="${pair%%:*}"
-            arch="${pair##*:}"
-            archive="release/taskcode-v${VERSION}-${target}-unknown-linux-gnu.tar.gz"
+          # Packages are built from the glibc binaries; static musl builds are
+          # distributed as tarballs (install.sh --musl) since they share
+          # Debian/RPM architecture names with the glibc packages.
+          for pair in \
+            x86_64-unknown-linux-gnu:x86_64:amd64 \
+            aarch64-unknown-linux-gnu:aarch64:arm64; do
+            target_name="${pair%%:*}"
+            rest="${pair#*:}"
+            apk_arch="${rest%%:*}"
+            pkg_arch="${rest##*:}"
+            archive="release/taskcode-v${VERSION}-${target_name}.tar.gz"
             rm -rf /tmp/nfpm-extract && mkdir -p /tmp/nfpm-extract
             tar -xzf "$archive" -C /tmp/nfpm-extract
-            cp "/tmp/nfpm-extract/taskcode-v${VERSION}-${target}-unknown-linux-gnu/taskcode" dist/taskcode
+            cp "/tmp/nfpm-extract/taskcode-v${VERSION}-${target_name}/taskcode" dist/taskcode
             chmod 755 dist/taskcode
-            ARCH="$arch" VERSION="$VERSION" nfpm pkg --config packaging/nfpm.yaml --target release --packager deb
-            ARCH="$arch" VERSION="$VERSION" nfpm pkg --config packaging/nfpm.yaml --target release --packager rpm
+            ARCH="$pkg_arch" VERSION="$VERSION" nfpm pkg --config packaging/nfpm.yaml --target release --packager deb
+            ARCH="$pkg_arch" VERSION="$VERSION" nfpm pkg --config packaging/nfpm.yaml --target release --packager rpm
+            ARCH="$apk_arch" VERSION="$VERSION" nfpm pkg --config packaging/nfpm.yaml --target release --packager apk
           done
-          rm -rf dist
+          rm -rf dist /tmp/nfpm-extract
+          ls -la release
 
-      - name: Final checksums
+      - name: Compute checksums
         shell: bash
         run: |
           set -euo pipefail
-          (cd release && rm -f SHA256SUMS && sha256sum *.tar.gz *.zip *.deb *.rpm | sort -k2 > SHA256SUMS)
+          (cd release && sha256sum *.tar.gz *.zip *.pkg *.msi *.deb *.rpm *.apk | sort -k2 > SHA256SUMS)
           cat release/SHA256SUMS
 
-      - name: Generate Homebrew formula
+      - name: Generate package-manager manifests
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="${GITHUB_REF_NAME#v}"
-          sh scripts/gen-homebrew-formula.sh "$VERSION" release/SHA256SUMS release/taskcode.rb
-          head -20 release/taskcode.rb
+          sh scripts/gen-package-manifests.sh "$RELEASE_TAG" release/SHA256SUMS release
+          cat release/taskcode.rb
+
+      - name: Verify release artifacts
+        shell: bash
+        run: sh scripts/verify-release.sh release "${RELEASE_TAG#v}"
+
+      - name: Generate build provenance attestations
+        if: github.repository == 'RealTask/Task-Code'
+        uses: actions/attest@v4
+        with:
+          subject-path: release/*
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
           generate_release_notes: true
+          body: |
+            ## Install
+
+            **Linux / macOS**
+
+            ```sh
+            curl -fsSL https://raw.githubusercontent.com/RealTask/Task-Code/main/install.sh | sh
+            ```
+
+            **Windows (PowerShell)**
+
+            ```powershell
+            irm https://raw.githubusercontent.com/RealTask/Task-Code/main/install.ps1 | iex
+            ```
+
+            Native installers: `taskcode-v${{ env.RELEASE_TAG }}-universal-apple-darwin.pkg` (macOS),
+            `taskcode-v${{ env.RELEASE_TAG }}-*-pc-windows-msvc.msi` (Windows),
+            `.deb` / `.rpm` / `.apk` (Linux). Package-manager manifests for Homebrew,
+            Scoop and Winget are attached as `taskcode.rb`, `taskcode.json` and
+            `RealTask.Task-Code.yaml`.
+
+            Verify any download with `sha256sum -c SHA256SUMS --ignore-missing`.
           files: |
             release/*.tar.gz
             release/*.zip
+            release/*.pkg
+            release/*.msi
             release/*.deb
             release/*.rpm
+            release/*.apk
             release/SHA256SUMS
             release/taskcode.rb
+            release/taskcode.json
+            release/RealTask.Task-Code.yaml
