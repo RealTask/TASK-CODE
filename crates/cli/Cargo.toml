@@ -1,0 +1,30 @@
+[package]
+name = "taskcode-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "taskcode"
+path = "src/main.rs"
+
+[dependencies]
+taskcode-core.workspace = true
+taskcode-llm.workspace = true
+taskcode-tools.workspace = true
+taskcode-safety.workspace = true
+taskcode-skills.workspace = true
+taskcode-tui.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+crossterm.workspace = true
+ratatui.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+taskcode-llm.workspace = true
+taskcode-safety.workspace = true
+taskcode-tools.workspace = true
