@@ -9,6 +9,10 @@ env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: ${{ matrix.os }} / ${{ matrix.rust }}
@@ -27,8 +31,32 @@ jobs:
       - name: Format
         run: cargo fmt --all -- --check
       - name: Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
-        run: cargo test --workspace
+        run: cargo test --workspace --locked
       - name: Build release
-        run: cargo build --workspace --release
+        run: cargo build --workspace --release --locked
+
+  scripts:
+    name: Install scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax check
+        run: |
+          sh -n install.sh
+          sh -n uninstall.sh
+          sh -n scripts/gen-homebrew-formula.sh
+      - name: ShellCheck
+        uses: ludeeus/action-shellcheck@2.0.0
+        with:
+          scandir: .
+          ignore_paths: target
+      - name: Installer smoke test
+        run: |
+          chmod +x install.sh uninstall.sh scripts/gen-homebrew-formula.sh
+          ./install.sh --help > /dev/null
+          ./install.sh --dry-run --version 0.2.0 --dir "$RUNNER_TEMP/taskcode-bin"
+          ./install.sh --dry-run --from-source --dir "$RUNNER_TEMP/taskcode-bin"
+          ./uninstall.sh --help > /dev/null
+          ./uninstall.sh --dry-run --dir "$RUNNER_TEMP/taskcode-bin"

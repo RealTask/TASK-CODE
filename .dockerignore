@@ -1,0 +1,12 @@
+target/
+.git/
+.github/
+.taskcode/
+dist/
+*.tar.gz
+*.zip
+*.deb
+*.rpm
+*.apk
+*.log
+.DS_Store

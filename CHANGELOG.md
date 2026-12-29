@@ -1,0 +1,58 @@
+# Changelog
+
+All notable changes to TASK CODE are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [0.2.0] - 2026-01-01
+
+### Added
+
+- Install scripts: `install.sh` (Linux/macOS), `install.ps1` and `install.cmd`
+  (Windows), plus `uninstall.sh`. They verify SHA-256 checksums, install shell
+  completions, update `PATH`, support version pinning, source builds,
+  dry-run and uninstall.
+- `taskcode completions <shell>` for bash, zsh, fish, PowerShell and Elvish.
+- `taskcode update [--check] [--version <v>] [--force]` self-updater with
+  SHA-256 verification and atomic binary replacement.
+- `taskcode sessions list|show|delete` to inspect and manage saved sessions.
+- `taskcode command new|list` and custom slash commands loaded from
+  `.taskcode/commands/*.md` and `~/.taskcode/commands/*.md`, with `$ARGUMENTS`
+  and `$1`..`$9` expansion.
+- `taskcode init` to create a starter `TASKCODE.md`.
+- Provider presets with default base URLs and API key variables for Anthropic,
+  OpenAI, OpenRouter, DeepSeek, Groq, Gemini, Mistral, xAI, Together,
+  Fireworks, Perplexity, Cerebras and Ollama.
+- Keyless `web_search` through DuckDuckGo, with Brave and Tavily still
+  available under `[web_search]`.
+- `/sessions` and `/commands` slash commands.
+- Release workflow producing Linux x86_64/arm64, macOS Intel/Apple Silicon and
+  Windows x64 archives, `.deb`/`.rpm` packages, `SHA256SUMS` and a generated
+  Homebrew formula.
+- `Makefile`, `Dockerfile`, `.dockerignore`, `packaging/nfpm.yaml`,
+  `packaging/homebrew/taskcode.rb.tmpl`, `scripts/gen-homebrew-formula.sh` and
+  `docs/INSTALL.md`.
+- Committed `Cargo.lock` and `--locked` builds in CI and release workflows.
+- ShellCheck and installer smoke tests in CI.
+
+### Fixed
+
+- The TUI no longer stays in the busy state after slash commands that return a
+  message without running a model turn.
+- `openrouter`, `deepseek` and `groq` now use their real base URLs and API key
+  environment variables instead of falling back to the OpenAI defaults.
+
+### Changed
+
+- Workspace version bumped to 0.2.0.
+- README rewritten with install, provider, custom command, completion and
+  self-update documentation.
+
+## [0.1.0] - 2025-12-30
+
+### Added
+
+- Initial release: agent loop, streaming providers (Anthropic, OpenAI-compatible,
+  Ollama, mock), permission modes, checkpoints, redaction, built-in tools, TUI
+  with animations and themes, skills, subagents, MCP client, hooks, sessions,
+  context compaction, loop commands and headless JSON mode.

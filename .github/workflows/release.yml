@@ -1,0 +1,145 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+          - os: macos-15
+            target: aarch64-apple-darwin
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+      - name: Build
+        run: cargo build --release --locked --target ${{ matrix.target }}
+
+      - name: Package (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          NAME="taskcode-v${VERSION}-${{ matrix.target }}"
+          mkdir -p "dist/${NAME}"
+          cp "target/${{ matrix.target }}/release/taskcode" "dist/${NAME}/taskcode"
+          strip "dist/${NAME}/taskcode" || true
+          cp README.md LICENSE config.example.toml install.sh "dist/${NAME}/"
+          chmod +x "dist/${NAME}/taskcode" "dist/${NAME}/install.sh"
+          tar -czf "dist/${NAME}.tar.gz" -C dist "${NAME}"
+          rm -rf "dist/${NAME}"
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $name = "taskcode-v$version-${{ matrix.target }}"
+          New-Item -ItemType Directory -Path "dist/$name" -Force | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/taskcode.exe" "dist/$name/taskcode.exe"
+          Copy-Item README.md, LICENSE, config.example.toml, install.ps1, install.cmd "dist/$name/"
+          Compress-Archive -Path "dist/$name/*" -DestinationPath "dist/$name.zip" -Force
+          Remove-Item -Recurse -Force "dist/$name"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taskcode-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Collect archives and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          find artifacts -maxdepth 1 -type f \( -name '*.tar.gz' -o -name '*.zip' \) -exec mv {} release/ \;
+          (cd release && sha256sum *.tar.gz *.zip | sort -k2 > SHA256SUMS)
+          cat release/SHA256SUMS
+
+      - name: Build .deb and .rpm packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@latest
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          nfpm --version
+          mkdir -p dist
+          for pair in "x86_64:amd64" "aarch64:arm64"; do
+            target="${pair%%:*}"
+            arch="${pair##*:}"
+            archive="release/taskcode-v${VERSION}-${target}-unknown-linux-gnu.tar.gz"
+            rm -rf /tmp/nfpm-extract && mkdir -p /tmp/nfpm-extract
+            tar -xzf "$archive" -C /tmp/nfpm-extract
+            cp "/tmp/nfpm-extract/taskcode-v${VERSION}-${target}-unknown-linux-gnu/taskcode" dist/taskcode
+            chmod 755 dist/taskcode
+            ARCH="$arch" VERSION="$VERSION" nfpm pkg --config packaging/nfpm.yaml --target release --packager deb
+            ARCH="$arch" VERSION="$VERSION" nfpm pkg --config packaging/nfpm.yaml --target release --packager rpm
+          done
+          rm -rf dist
+
+      - name: Final checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd release && rm -f SHA256SUMS && sha256sum *.tar.gz *.zip *.deb *.rpm | sort -k2 > SHA256SUMS)
+          cat release/SHA256SUMS
+
+      - name: Generate Homebrew formula
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          sh scripts/gen-homebrew-formula.sh "$VERSION" release/SHA256SUMS release/taskcode.rb
+          head -20 release/taskcode.rb
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release/*.tar.gz
+            release/*.zip
+            release/*.deb
+            release/*.rpm
+            release/SHA256SUMS
+            release/taskcode.rb
