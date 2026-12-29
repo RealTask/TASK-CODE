@@ -3,10 +3,131 @@ use crate::{
     ToolResult,
 };
 use async_trait::async_trait;
+use regex::Regex;
 use serde_json::{json, Map, Value};
 use taskcode_safety::{redact_secrets, Permission};
 
 const MAX_FETCH_CHARS: usize = 20_000;
+
+fn decode_entities(text: &str) -> String {
+    text.replace("&nbsp;", " ")
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&#x27;", "'")
+}
+
+fn strip_tags_basic(html: &str) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut in_tag = false;
+    for ch in html.chars() {
+        match ch {
+            '<' => in_tag = true,
+            '>' => {
+                in_tag = false;
+                out.push(' ');
+            }
+            c if !in_tag => out.push(c),
+            _ => {}
+        }
+    }
+    let decoded = decode_entities(&out);
+    decoded.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn hex_value(byte: u8) -> Option<u8> {
+    match byte {
+        b'0'..=b'9' => Some(byte - b'0'),
+        b'a'..=b'f' => Some(byte - b'a' + 10),
+        b'A'..=b'F' => Some(byte - b'A' + 10),
+        _ => None,
+    }
+}
+
+fn percent_decode(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let (Some(high), Some(low)) = (hex_value(bytes[i + 1]), hex_value(bytes[i + 2])) {
+                out.push(high * 16 + low);
+                i += 3;
+                continue;
+            }
+        }
+        if bytes[i] == b'+' {
+            out.push(b' ');
+        } else {
+            out.push(bytes[i]);
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
+
+/// DuckDuckGo HTML results wrap the target in a redirect such as
+/// `//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com&rut=...`.
+fn resolve_ddg_url(href: &str) -> String {
+    let href = decode_entities(href);
+    let href = match href.strip_prefix("//") {
+        Some(rest) => format!("https://{rest}"),
+        None => href,
+    };
+    if let Some(pos) = href.find("uddg=") {
+        let rest = &href[pos + "uddg=".len()..];
+        let end = rest.find('&').unwrap_or(rest.len());
+        return percent_decode(&rest[..end]);
+    }
+    href
+}
+
+/// Parse result blocks from the DuckDuckGo HTML endpoint.
+pub fn parse_duckduckgo(html: &str, limit: usize) -> Vec<(String, String, String)> {
+    let Ok(link_re) =
+        Regex::new(r#"(?s)<a[^>]*class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>(.*?)</a>"#)
+    else {
+        return Vec::new();
+    };
+    let Ok(snippet_re) =
+        Regex::new(r#"(?s)class="[^"]*result__snippet[^"]*"[^>]*>(.*?)</(?:a|div|span)>"#)
+    else {
+        return Vec::new();
+    };
+    let links: Vec<(usize, usize, String, String)> = link_re
+        .captures_iter(html)
+        .filter_map(|caps| {
+            let whole = caps.get(0)?;
+            let href = caps.get(1)?.as_str().to_string();
+            let title = strip_tags_basic(caps.get(2)?.as_str());
+            Some((whole.start(), whole.end(), href, title))
+        })
+        .collect();
+    let mut results = Vec::new();
+    for (index, (_, end, href, title)) in links.iter().enumerate() {
+        if results.len() >= limit {
+            break;
+        }
+        let next_start = links
+            .get(index + 1)
+            .map(|(start, _, _, _)| *start)
+            .unwrap_or(html.len());
+        let block = html.get(*end..next_start).unwrap_or("");
+        let snippet = snippet_re
+            .captures(block)
+            .and_then(|caps| caps.get(1))
+            .map(|m| strip_tags_basic(m.as_str()))
+            .unwrap_or_default();
+        let url = resolve_ddg_url(href);
+        if url.is_empty() {
+            continue;
+        }
+        results.push((title.clone(), url, snippet));
+    }
+    results
+}
 
 fn strip_html(html: &str) -> String {
     let mut out = String::with_capacity(html.len() / 2);
@@ -145,7 +266,7 @@ impl Tool for WebSearchTool {
     }
 
     fn description(&self) -> &'static str {
-        "Search the web using the provider configured under [web_search] (Brave or Tavily)."
+        "Search the web with Brave or Tavily (configured under [web_search]) or DuckDuckGo (no API key needed)."
     }
 
     fn schema(&self) -> Value {
@@ -273,9 +394,38 @@ impl Tool for WebSearchTool {
                     })
                     .unwrap_or_default()
             }
+            "duckduckgo" | "ddg" => {
+                let base = cfg
+                    .base_url
+                    .clone()
+                    .unwrap_or_else(|| "https://html.duckduckgo.com".into());
+                let resp = client
+                    .get(format!("{}/html/", base.trim_end_matches('/')))
+                    .query(&[("q", query)])
+                    .send()
+                    .await
+                    .map_err(|e| ToolError::msg(format!("search request failed: {e}")))?;
+                let status = resp.status();
+                let html = resp
+                    .text()
+                    .await
+                    .map_err(|e| ToolError::msg(format!("bad search response: {e}")))?;
+                if status.as_u16() == 202 || html.contains("anomaly") {
+                    return Ok(ToolOutput::error(
+                        "DuckDuckGo returned a bot challenge; configure Brave or Tavily under [web_search] for reliable search",
+                    ));
+                }
+                if !status.is_success() {
+                    return Ok(ToolOutput::error(format!(
+                        "search request returned HTTP {}",
+                        status.as_u16()
+                    )));
+                }
+                parse_duckduckgo(&html, count as usize)
+            }
             other => {
                 return Err(ToolError::msg(format!(
-                    "unsupported web_search provider `{other}` (use brave or tavily)"
+                    "unsupported web_search provider `{other}` (use brave, tavily or duckduckgo)"
                 )))
             }
         };
@@ -308,5 +458,46 @@ mod tests {
         assert!(text.contains("Some text"));
         assert!(!text.contains("alert"));
         assert!(!text.contains("color:red"));
+    }
+
+    #[test]
+    fn resolves_duckduckgo_redirects() {
+        assert_eq!(
+            resolve_ddg_url(
+                "//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fpath%3Fa%3D1&rut=abc"
+            ),
+            "https://example.com/path?a=1"
+        );
+        assert_eq!(
+            resolve_ddg_url("https://example.org/direct"),
+            "https://example.org/direct"
+        );
+    }
+
+    #[test]
+    fn parses_duckduckgo_html_results() {
+        let html = r#"
+        <div class="results">
+          <div class="result results_links">
+            <a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.rust-lang.org%2F&amp;rut=x">Rust <b>Programming</b> Language</a>
+            <a class="result__snippet" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.rust-lang.org%2F">A language empowering everyone &amp; more.</a>
+          </div>
+          <div class="result results_links">
+            <a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fcrates.io%2F&amp;rut=y">crates.io</a>
+            <div class="result__snippet">The Rust package registry.</div>
+          </div>
+        </div>
+        "#;
+        let results = parse_duckduckgo(html, 5);
+        assert_eq!(results.len(), 2);
+        assert_eq!(results[0].0, "Rust Programming Language");
+        assert_eq!(results[0].1, "https://www.rust-lang.org/");
+        assert!(results[0]
+            .2
+            .contains("A language empowering everyone & more."));
+        assert_eq!(results[1].0, "crates.io");
+        assert_eq!(results[1].1, "https://crates.io/");
+        assert_eq!(results[1].2, "The Rust package registry.");
+        assert_eq!(parse_duckduckgo(html, 1).len(), 1);
     }
 }

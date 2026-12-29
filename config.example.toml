@@ -2,11 +2,13 @@
 # or .taskcode/config.toml (project, overrides global).
 
 [provider]
-# anthropic | openai | ollama  (openai also covers any OpenAI-compatible API)
+# Built-in presets: anthropic, openai, openrouter, deepseek, groq, gemini,
+# mistral, xai, together, fireworks, perplexity, cerebras, ollama, mock.
+# "openai-compatible" is accepted as an alias for openai with your own base_url.
 kind = "anthropic"
 model = "claude-sonnet-4-5"
 # base_url = "https://api.openai.com/v1"     # optional override
-api_key_env = "ANTHROPIC_API_KEY"            # env var holding the key
+# api_key_env = "ANTHROPIC_API_KEY"          # optional override; defaults per preset
 max_tokens = 8192
 context_tokens = 200000
 input_cost_per_mtok = 3.0
@@ -34,9 +36,11 @@ anim = true
 bash_timeout_ms = 120000
 output_limit = 30000
 
+# Web search. Without this section TASK CODE uses DuckDuckGo (no API key).
 # [web_search]
-# provider = "brave"          # brave | tavily
+# provider = "brave"          # brave | tavily | duckduckgo
 # api_key_env = "BRAVE_API_KEY"
+# base_url = "https://api.search.brave.com"
 
 [hooks]
 # Shell commands; a non-zero exit from before_tool blocks the tool call.

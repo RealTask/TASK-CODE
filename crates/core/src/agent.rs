@@ -1,4 +1,5 @@
 use crate::budget::{Budget, LimitExceeded};
+use crate::commands::CommandRegistry;
 use crate::config::Config;
 use crate::context::{render_transcript, should_compact, total_tokens};
 use crate::extra_tools::{LoadSkillTool, MemoryTool, SpawnSubagentTool};
@@ -58,6 +59,9 @@ pub enum AgentEvent {
         text: String,
     },
     Error(String),
+    /// The agent returned to idle without a model turn (for example after a
+    /// slash command handled locally).
+    Idle,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -141,6 +145,7 @@ pub struct Agent {
     pub tools: Arc<ToolRegistry>,
     pub ctx: Arc<ToolContext>,
     pub skills: Arc<SkillRegistry>,
+    pub commands: Arc<CommandRegistry>,
     pub hooks: Hooks,
     pub policy: SafetyPolicy,
     pub system_prompt: String,
@@ -217,6 +222,7 @@ impl Agent {
         let ctx = Arc::new(ctx);
 
         let skills = Arc::new(SkillRegistry::load(&root));
+        let commands = Arc::new(CommandRegistry::load(&root));
         let memory = load_memory(&root);
         let system_prompt = build_system_prompt(&root, &skills, config.safety.mode, &memory);
 
@@ -249,6 +255,7 @@ impl Agent {
             tools,
             ctx,
             skills,
+            commands,
             hooks,
             policy,
             system_prompt,

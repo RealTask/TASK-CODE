@@ -12,7 +12,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/RealTask/Task-Code"
@@ -22,23 +22,28 @@ rust-version = "1.80"
 anyhow = "1"
 async-trait = "0.1"
 clap = { version = "4", features = ["derive"] }
+clap_complete = "4"
 crossterm = "0.28"
 eventsource-stream = "0.2"
+flate2 = "1"
 futures-util = "0.3"
 globset = "0.4"
 ignore = "0.4"
 ratatui = "0.29"
 regex = "1"
-reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls-native-roots"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.10"
 similar = "2"
+tar = "0.4"
 tokio = { version = "1", features = ["full"] }
 tokio-util = "0.7"
 toml = "0.8"
 thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 taskcode-safety = { path = "crates/safety" }
 taskcode-llm = { path = "crates/llm" }

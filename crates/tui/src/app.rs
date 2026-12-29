@@ -205,6 +205,13 @@ impl App {
                 self.push_entry(EntryKind::Error, msg);
                 self.busy = false;
             }
+            AgentEvent::Idle => {
+                for e in self.entries.iter_mut() {
+                    e.done = true;
+                }
+                self.busy = false;
+                self.scroll = 0;
+            }
         }
     }
 

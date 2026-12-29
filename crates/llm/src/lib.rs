@@ -13,7 +13,9 @@ pub use anthropic::AnthropicProvider;
 pub use mock::MockProvider;
 pub use ollama::OllamaProvider;
 pub use openai::OpenAiProvider;
-pub use provider::{build_provider, LlmError, Provider, ProviderConfig};
+pub use provider::{
+    build_provider, preset, presets, ApiStyle, LlmError, Provider, ProviderConfig, ProviderPreset,
+};
 pub use types::{
     estimate_tokens, Completion, CompletionRequest, ContentBlock, Message, Role, StopReason,
     StreamEvent, ToolCall, ToolSpec, Usage,

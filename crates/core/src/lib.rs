@@ -3,6 +3,7 @@
 
 pub mod agent;
 pub mod budget;
+pub mod commands;
 pub mod config;
 pub mod context;
 pub mod extra_tools;
@@ -15,6 +16,7 @@ pub mod session;
 pub mod subagent;
 
 pub use agent::{Agent, AgentError, AgentEvent, ApprovalDecision};
+pub use commands::{CommandRegistry, CustomCommand};
 pub use config::{Config, ProviderSection};
 pub use loops::{parse_duration, parse_loop_command, LoopCommand};
 pub use session::{Session, SessionMeta, SessionSummary};

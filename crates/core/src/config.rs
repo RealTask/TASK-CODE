@@ -41,18 +41,32 @@ impl Default for ProviderSection {
 
 impl ProviderSection {
     pub fn default_api_key_env(&self) -> &'static str {
-        match self.kind.to_ascii_lowercase().as_str() {
-            "anthropic" => "ANTHROPIC_API_KEY",
-            "openai" | "openai-compatible" | "openrouter" | "deepseek" | "groq" => "OPENAI_API_KEY",
-            "ollama" => "OLLAMA_API_KEY",
-            _ => "TASKCODE_API_KEY",
-        }
+        taskcode_llm::preset(&self.kind)
+            .map(|preset| preset.api_key_env)
+            .unwrap_or("TASKCODE_API_KEY")
     }
 
     pub fn api_key_env_name(&self) -> String {
         self.api_key_env
             .clone()
             .unwrap_or_else(|| self.default_api_key_env().to_string())
+    }
+
+    /// Effective API base URL: explicit `base_url`, otherwise the provider preset default.
+    pub fn base_url_or_default(&self) -> String {
+        if let Some(url) = self.base_url.as_ref().filter(|u| !u.trim().is_empty()) {
+            return url.clone();
+        }
+        taskcode_llm::preset(&self.kind)
+            .map(|preset| preset.base_url.to_string())
+            .unwrap_or_default()
+    }
+
+    /// Whether this provider kind needs an API key.
+    pub fn requires_api_key(&self) -> bool {
+        taskcode_llm::preset(&self.kind)
+            .map(|preset| preset.requires_key)
+            .unwrap_or(true)
     }
 }
 
@@ -303,14 +317,44 @@ impl Config {
         let value: toml::Value = toml::from_str(&text).ok()?;
         let keys = value.get("api_keys")?.as_table()?;
         let kind = self.provider.kind.to_ascii_lowercase();
-        keys.get(&kind)
-            .and_then(|v| v.as_str())
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
+        let mut candidates = vec![kind.clone()];
+        if let Some(preset) = taskcode_llm::preset(&kind) {
+            if preset.kind != kind {
+                candidates.push(preset.kind.to_string());
+            }
+        }
+        if kind == "openai-compatible" {
+            candidates.push("openai".to_string());
+        }
+        for candidate in candidates {
+            if let Some(key) = keys.get(&candidate).and_then(|v| v.as_str()) {
+                let key = key.trim();
+                if !key.is_empty() {
+                    return Some(key.to_string());
+                }
+            }
+        }
+        None
     }
 
     pub fn web_search_config(&self) -> Option<WebSearchConfig> {
-        let section = self.web_search.as_ref()?;
+        let Some(section) = self.web_search.as_ref() else {
+            // DuckDuckGo needs no API key, so search works out of the box.
+            return Some(WebSearchConfig {
+                provider: "duckduckgo".into(),
+                api_key: String::new(),
+                base_url: None,
+            });
+        };
+        let provider = section.provider.to_ascii_lowercase();
+        if matches!(provider.as_str(), "duckduckgo" | "ddg") {
+            let key = std::env::var(&section.api_key_env).unwrap_or_default();
+            return Some(WebSearchConfig {
+                provider: "duckduckgo".into(),
+                api_key: key,
+                base_url: section.base_url.clone(),
+            });
+        }
         let key = std::env::var(&section.api_key_env).ok()?;
         if key.trim().is_empty() {
             return None;
@@ -398,6 +442,29 @@ mod tests {
         assert!(
             cfg.mcp_servers.is_empty(),
             "sample has MCP servers commented out"
+        );
+    }
+
+    #[test]
+    fn provider_presets_supply_env_and_base_url() {
+        let mut cfg = Config::default();
+        cfg.provider.kind = "deepseek".into();
+        assert_eq!(cfg.provider.api_key_env_name(), "DEEPSEEK_API_KEY");
+        assert_eq!(
+            cfg.provider.base_url_or_default(),
+            "https://api.deepseek.com/v1"
+        );
+        assert!(cfg.provider.requires_api_key());
+
+        cfg.provider.kind = "ollama".into();
+        assert!(!cfg.provider.requires_api_key());
+
+        cfg.provider.kind = "openai-compatible".into();
+        cfg.provider.base_url = Some("http://localhost:8000/v1".into());
+        assert_eq!(cfg.provider.api_key_env_name(), "OPENAI_API_KEY");
+        assert_eq!(
+            cfg.provider.base_url_or_default(),
+            "http://localhost:8000/v1"
         );
     }
 
