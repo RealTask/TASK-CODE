@@ -1,0 +1,432 @@
+use anyhow::{Context, Result};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use taskcode_safety::Mode;
+use taskcode_tools::WebSearchConfig;
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ProviderSection {
+    /// `anthropic`, `openai`, `ollama` or `mock`.
+    pub kind: String,
+    pub model: String,
+    pub base_url: Option<String>,
+    /// Environment variable that holds the API key (defaults per provider kind).
+    pub api_key_env: Option<String>,
+    pub max_tokens: u32,
+    pub temperature: Option<f32>,
+    /// Context window used to decide when to compact.
+    pub context_tokens: u32,
+    pub input_cost_per_mtok: f64,
+    pub output_cost_per_mtok: f64,
+}
+
+impl Default for ProviderSection {
+    fn default() -> Self {
+        Self {
+            kind: "anthropic".into(),
+            model: "claude-sonnet-4-5".into(),
+            base_url: None,
+            api_key_env: None,
+            max_tokens: 8192,
+            temperature: None,
+            context_tokens: 200_000,
+            input_cost_per_mtok: 3.0,
+            output_cost_per_mtok: 15.0,
+        }
+    }
+}
+
+impl ProviderSection {
+    pub fn default_api_key_env(&self) -> &'static str {
+        match self.kind.to_ascii_lowercase().as_str() {
+            "anthropic" => "ANTHROPIC_API_KEY",
+            "openai" | "openai-compatible" | "openrouter" | "deepseek" | "groq" => "OPENAI_API_KEY",
+            "ollama" => "OLLAMA_API_KEY",
+            _ => "TASKCODE_API_KEY",
+        }
+    }
+
+    pub fn api_key_env_name(&self) -> String {
+        self.api_key_env
+            .clone()
+            .unwrap_or_else(|| self.default_api_key_env().to_string())
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AgentSection {
+    pub max_turns: u32,
+    pub max_tokens: u32,
+    pub max_cost_usd: f64,
+    pub max_time_secs: u64,
+    /// Run diagnostics/tests automatically when the model finishes after editing code.
+    pub verify_after_edits: bool,
+    pub max_verify_rounds: u32,
+    /// Hard cap for `/loop`, `/goal`, `/fix` and `/review-loop`.
+    pub loop_max_rounds: u32,
+}
+
+impl Default for AgentSection {
+    fn default() -> Self {
+        Self {
+            max_turns: 30,
+            max_tokens: 2_000_000,
+            max_cost_usd: 5.0,
+            max_time_secs: 1800,
+            verify_after_edits: true,
+            max_verify_rounds: 2,
+            loop_max_rounds: 10,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SafetySection {
+    pub mode: Mode,
+}
+
+impl Default for SafetySection {
+    fn default() -> Self {
+        Self { mode: Mode::Ask }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UiSection {
+    /// `dark`, `light` or `neon`.
+    pub theme: String,
+    pub anim: bool,
+}
+
+impl Default for UiSection {
+    fn default() -> Self {
+        Self {
+            theme: "dark".into(),
+            anim: true,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ToolsSection {
+    pub bash_timeout_ms: u64,
+    pub output_limit: usize,
+}
+
+impl Default for ToolsSection {
+    fn default() -> Self {
+        Self {
+            bash_timeout_ms: 120_000,
+            output_limit: 30_000,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WebSearchSection {
+    pub provider: String,
+    pub api_key_env: String,
+    pub base_url: Option<String>,
+}
+
+impl Default for WebSearchSection {
+    fn default() -> Self {
+        Self {
+            provider: "brave".into(),
+            api_key_env: "BRAVE_API_KEY".into(),
+            base_url: None,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct HooksSection {
+    pub before_tool: Option<String>,
+    pub after_tool: Option<String>,
+    pub on_finish: Option<String>,
+    pub timeout_secs: u64,
+}
+
+impl Default for HooksSection {
+    fn default() -> Self {
+        Self {
+            before_tool: None,
+            after_tool: None,
+            on_finish: None,
+            timeout_secs: 30,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct McpServerSection {
+    pub name: String,
+    pub command: String,
+    #[serde(default)]
+    pub args: Vec<String>,
+    #[serde(default)]
+    pub env: BTreeMap<String, String>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Config {
+    pub provider: ProviderSection,
+    pub agent: AgentSection,
+    pub safety: SafetySection,
+    pub ui: UiSection,
+    pub tools: ToolsSection,
+    pub web_search: Option<WebSearchSection>,
+    pub hooks: HooksSection,
+    pub mcp_servers: Vec<McpServerSection>,
+}
+
+pub fn home_dir() -> PathBuf {
+    std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
+pub fn user_config_path() -> PathBuf {
+    home_dir().join(".taskcode").join("config.toml")
+}
+
+pub fn project_config_path(root: &Path) -> PathBuf {
+    root.join(".taskcode").join("config.toml")
+}
+
+fn credentials_path() -> PathBuf {
+    home_dir().join(".taskcode").join("credentials.toml")
+}
+
+impl Config {
+    /// Load defaults, then the user config, then the project config, then environment overrides.
+    pub fn load(root: &Path) -> Result<Config> {
+        let mut cfg = Config::default();
+        cfg.apply_file(&user_config_path())?;
+        cfg.apply_file(&project_config_path(root))?;
+        cfg.apply_env();
+        Ok(cfg)
+    }
+
+    fn apply_file(&mut self, path: &Path) -> Result<()> {
+        let text = match fs::read_to_string(path) {
+            Ok(t) => t,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(e).with_context(|| format!("read {}", path.display())),
+        };
+        let value: toml::Value =
+            toml::from_str(&text).with_context(|| format!("parse {}", path.display()))?;
+        self.apply_value(value)
+            .with_context(|| format!("invalid config in {}", path.display()))
+    }
+
+    fn apply_value(&mut self, value: toml::Value) -> Result<()> {
+        let Some(table) = value.as_table() else {
+            anyhow::bail!("config root must be a table");
+        };
+        for (key, val) in table {
+            match key.as_str() {
+                "provider" => self.provider = val.clone().try_into().context("[provider]")?,
+                "agent" => self.agent = val.clone().try_into().context("[agent]")?,
+                "safety" => self.safety = val.clone().try_into().context("[safety]")?,
+                "ui" => self.ui = val.clone().try_into().context("[ui]")?,
+                "tools" => self.tools = val.clone().try_into().context("[tools]")?,
+                "web_search" => {
+                    self.web_search = Some(val.clone().try_into().context("[web_search]")?)
+                }
+                "hooks" => self.hooks = val.clone().try_into().context("[hooks]")?,
+                "mcp_servers" => {
+                    self.mcp_servers = val.clone().try_into().context("[[mcp_servers]]")?
+                }
+                other => tracing::warn!("ignoring unknown config section `{other}`"),
+            }
+        }
+        Ok(())
+    }
+
+    fn apply_env(&mut self) {
+        if let Ok(v) = std::env::var("TASKCODE_PROVIDER") {
+            if !v.trim().is_empty() {
+                self.provider.kind = v;
+            }
+        }
+        if let Ok(v) = std::env::var("TASKCODE_MODEL") {
+            if !v.trim().is_empty() {
+                self.provider.model = v;
+            }
+        }
+        if let Ok(v) = std::env::var("TASKCODE_BASE_URL") {
+            if !v.trim().is_empty() {
+                self.provider.base_url = Some(v);
+            }
+        }
+        if let Ok(v) = std::env::var("TASKCODE_MODE") {
+            if let Some(m) = Mode::parse(&v) {
+                self.safety.mode = m;
+            }
+        }
+        if let Ok(v) = std::env::var("TASKCODE_THEME") {
+            if !v.trim().is_empty() {
+                self.ui.theme = v;
+            }
+        }
+        if let Ok(v) = std::env::var("TASKCODE_MAX_TURNS") {
+            if let Ok(n) = v.parse::<u32>() {
+                self.agent.max_turns = n;
+            }
+        }
+        if std::env::var("NO_COLOR").is_ok() || std::env::var("TASKCODE_NO_ANIM").is_ok() {
+            self.ui.anim = false;
+        }
+    }
+
+    /// Resolve the API key: environment variable first, then `~/.taskcode/credentials.toml`.
+    pub fn api_key(&self) -> Option<String> {
+        let env_name = self.provider.api_key_env_name();
+        if let Ok(key) = std::env::var(&env_name) {
+            if !key.trim().is_empty() {
+                return Some(key.trim().to_string());
+            }
+        }
+        let text = fs::read_to_string(credentials_path()).ok()?;
+        let value: toml::Value = toml::from_str(&text).ok()?;
+        let keys = value.get("api_keys")?.as_table()?;
+        let kind = self.provider.kind.to_ascii_lowercase();
+        keys.get(&kind)
+            .and_then(|v| v.as_str())
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+    }
+
+    pub fn web_search_config(&self) -> Option<WebSearchConfig> {
+        let section = self.web_search.as_ref()?;
+        let key = std::env::var(&section.api_key_env).ok()?;
+        if key.trim().is_empty() {
+            return None;
+        }
+        Some(WebSearchConfig {
+            provider: section.provider.clone(),
+            api_key: key,
+            base_url: section.base_url.clone(),
+        })
+    }
+
+    /// Path to the project config template written by `taskcode doctor --init-config` style helpers.
+    pub fn sample_toml() -> &'static str {
+        include_str!("../../../config.example.toml")
+    }
+}
+
+/// Store an API key in `~/.taskcode/credentials.toml` with owner-only permissions on Unix.
+pub fn save_api_key(kind: &str, key: &str) -> Result<PathBuf> {
+    let path = credentials_path();
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let mut root: toml::Value = fs::read_to_string(&path)
+        .ok()
+        .and_then(|t| toml::from_str(&t).ok())
+        .unwrap_or_else(|| toml::Value::Table(toml::map::Map::new()));
+    let table = root.as_table_mut().context("credentials root")?;
+    let keys = table
+        .entry("api_keys".to_string())
+        .or_insert_with(|| toml::Value::Table(toml::map::Map::new()))
+        .as_table_mut()
+        .context("[api_keys]")?;
+    keys.insert(kind.to_string(), toml::Value::String(key.to_string()));
+    fs::write(&path, toml::to_string(&root)?)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
+    }
+    Ok(path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defaults_are_sane() {
+        let cfg = Config::default();
+        assert_eq!(cfg.provider.kind, "anthropic");
+        assert_eq!(cfg.safety.mode, Mode::Ask);
+        assert_eq!(cfg.tools.output_limit, 30_000);
+        assert!(cfg.ui.anim);
+    }
+
+    #[test]
+    fn project_config_overrides_defaults() {
+        let root = std::env::temp_dir().join(format!("taskcode-config-{}", std::process::id()));
+        let dir = root.join(".taskcode");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(
+            dir.join("config.toml"),
+            "[provider]\nkind = \"openai\"\nmodel = \"gpt-test\"\n\n[agent]\nmax_turns = 7\n\n[safety]\nmode = \"auto-edit\"\n",
+        )
+        .unwrap();
+        let cfg = Config::load(&root).unwrap();
+        assert_eq!(cfg.provider.kind, "openai");
+        assert_eq!(cfg.provider.model, "gpt-test");
+        assert_eq!(cfg.agent.max_turns, 7);
+        assert_eq!(
+            cfg.agent.max_cost_usd, 5.0,
+            "untouched fields keep defaults"
+        );
+        assert_eq!(cfg.safety.mode, Mode::AutoEdit);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn sample_config_parses() {
+        let value: toml::Value = toml::from_str(Config::sample_toml()).unwrap();
+        let mut cfg = Config::default();
+        cfg.apply_value(value).unwrap();
+        assert_eq!(cfg.provider.kind, "anthropic");
+        assert!(
+            cfg.mcp_servers.is_empty(),
+            "sample has MCP servers commented out"
+        );
+    }
+
+    #[test]
+    fn parses_mcp_servers_and_web_search() {
+        let raw = r#"
+[web_search]
+provider = "tavily"
+api_key_env = "TAVILY_API_KEY"
+
+[[mcp_servers]]
+name = "fs"
+command = "npx"
+args = ["-y", "server"]
+
+[[mcp_servers]]
+name = "two"
+command = "srv"
+env = { TOKEN = "x" }
+"#;
+        let value: toml::Value = toml::from_str(raw).unwrap();
+        let mut cfg = Config::default();
+        cfg.apply_value(value).unwrap();
+        assert_eq!(cfg.web_search.as_ref().unwrap().provider, "tavily");
+        assert_eq!(cfg.mcp_servers.len(), 2);
+        assert_eq!(cfg.mcp_servers[0].args, vec!["-y", "server"]);
+        assert_eq!(
+            cfg.mcp_servers[1].env.get("TOKEN").map(|s| s.as_str()),
+            Some("x")
+        );
+    }
+}
