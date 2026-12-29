@@ -1,0 +1,14 @@
+[package]
+name = "taskcode-tui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+taskcode-core.workspace = true
+taskcode-safety.workspace = true
+taskcode-tools.workspace = true
+ratatui.workspace = true
+crossterm.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
