@@ -48,6 +48,7 @@ async fn print_events(mut rx: mpsc::UnboundedReceiver<AgentEvent>, json: bool) {
                     "call_cost_usd": call_cost_usd, "total_cost_usd": total_cost_usd, "context_pct": context_pct
                 })),
                 AgentEvent::ApprovalRequest { .. } | AgentEvent::UserQuestion { .. } => {}
+                AgentEvent::Idle => {}
             }
         } else {
             match ev {
@@ -64,6 +65,7 @@ async fn print_events(mut rx: mpsc::UnboundedReceiver<AgentEvent>, json: bool) {
                 AgentEvent::TurnFinished { .. } => println!(),
                 AgentEvent::Usage { .. } => {}
                 AgentEvent::ApprovalRequest { .. } | AgentEvent::UserQuestion { .. } => {}
+                AgentEvent::Idle => {}
             }
         }
     }

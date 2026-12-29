@@ -1,4 +1,4 @@
-use crate::slash;
+use crate::slash::{self, SlashOutcome};
 use anyhow::Result;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -23,8 +23,18 @@ async fn worker_loop(
             WorkerCmd::Quit => break,
             WorkerCmd::Prompt(text) => {
                 if text.trim_start().starts_with('/') {
-                    if let Some(msg) = slash::dispatch(&mut agent, &text).await {
-                        agent.emit(AgentEvent::Info(msg));
+                    match slash::dispatch(&mut agent, &text).await {
+                        Some(SlashOutcome::Message(msg)) => {
+                            agent.emit(AgentEvent::Info(msg));
+                            agent.emit(AgentEvent::Idle);
+                        }
+                        Some(SlashOutcome::Prompt(prompt)) => {
+                            let result = agent.run_prompt(&prompt).await;
+                            if let Err(AgentError::Cancelled) = result {
+                                agent.reset_cancel();
+                            }
+                        }
+                        None => agent.emit(AgentEvent::Idle),
                     }
                     continue;
                 }

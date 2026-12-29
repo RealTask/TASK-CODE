@@ -1,4 +1,5 @@
 use clap::{Parser, Subcommand};
+use clap_complete::Shell;
 
 #[derive(Parser, Debug, Clone)]
 #[command(
@@ -31,7 +32,7 @@ pub struct Args {
     #[arg(long)]
     pub model: Option<String>,
 
-    /// Provider: anthropic, openai, ollama.
+    /// Provider: anthropic, openai, openrouter, deepseek, groq, gemini, mistral, xai, ollama, ...
     #[arg(long)]
     pub provider: Option<String>,
 
@@ -64,8 +65,35 @@ pub enum Command {
         #[command(subcommand)]
         cmd: SkillCmd,
     },
+    /// Manage custom commands in .taskcode/commands.
+    #[command(name = "command")]
+    Custom {
+        #[command(subcommand)]
+        cmd: CommandCmd,
+    },
     /// Show config file locations and the effective provider settings.
     Config,
+    /// List, inspect or delete saved sessions in this project.
+    Sessions {
+        #[command(subcommand)]
+        cmd: SessionsCmd,
+    },
+    /// Print a shell completion script (bash, zsh, fish, powershell, elvish).
+    Completions { shell: Shell },
+    /// Check for a newer release or update the current binary in place.
+    Update {
+        /// Install a specific version (for example `0.2.0` or `v0.2.0`).
+        #[arg(long)]
+        version: Option<String>,
+        /// Only report whether an update is available.
+        #[arg(long)]
+        check: bool,
+        /// Reinstall even when the current version is already up to date.
+        #[arg(long)]
+        force: bool,
+    },
+    /// Create a starter TASKCODE.md project rules file in the current directory.
+    Init,
 }
 
 #[derive(Subcommand, Debug, Clone)]
@@ -74,4 +102,35 @@ pub enum SkillCmd {
     New { name: String },
     /// List available skills (built-in, user and project).
     List,
+}
+
+#[derive(Subcommand, Debug, Clone)]
+pub enum CommandCmd {
+    /// Create a new custom command in .taskcode/commands/<name>.md.
+    New { name: String },
+    /// List available custom commands.
+    List,
+}
+
+#[derive(Subcommand, Debug, Clone)]
+pub enum SessionsCmd {
+    /// List saved sessions, most recent first.
+    List {
+        /// Print machine-readable JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show the messages of one session.
+    Show {
+        /// Session id (for example 1798577899-1234).
+        id: String,
+        /// Print machine-readable JSON.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Delete a saved session.
+    Delete {
+        /// Session id.
+        id: String,
+    },
 }

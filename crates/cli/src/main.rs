@@ -1,19 +1,23 @@
 mod args;
 mod doctor;
 mod headless;
+mod sessions;
 mod slash;
 mod tui_runner;
+mod update;
 
-use args::{Args, Command, SkillCmd};
-use clap::Parser;
+use args::{Args, Command, CommandCmd, SkillCmd};
+use clap::{CommandFactory, Parser};
 use std::io::IsTerminal;
 use std::process::ExitCode;
+use taskcode_core::commands::CommandRegistry;
 use taskcode_core::config::{project_config_path, user_config_path, Config};
 use taskcode_safety::Mode;
 use taskcode_skills::SkillRegistry;
 
 #[tokio::main]
 async fn main() -> ExitCode {
+    update::cleanup_old_binary();
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("warn"));
     let _ = tracing_subscriber::fmt()
@@ -45,6 +49,10 @@ async fn run(args: Args) -> anyhow::Result<i32> {
         config.provider.model = model.clone();
     }
     if let Some(provider) = &args.provider {
+        if taskcode_llm::preset(provider).is_none() {
+            let kinds: Vec<&str> = taskcode_llm::presets().iter().map(|p| p.kind).collect();
+            anyhow::bail!("unknown provider `{provider}` (use {})", kinds.join(", "));
+        }
         config.provider.kind = provider.clone();
     }
     if let Some(theme) = &args.theme {
@@ -77,6 +85,7 @@ async fn run(args: Args) -> anyhow::Result<i32> {
                     "provider:       {} / {}",
                     config.provider.kind, config.provider.model
                 );
+                println!("base url:       {}", config.provider.base_url_or_default());
                 println!("api key env:    {}", config.provider.api_key_env_name());
                 println!("mode:           {}", config.safety.mode.as_str());
                 println!("theme:          {}", config.ui.theme);
@@ -101,6 +110,53 @@ async fn run(args: Args) -> anyhow::Result<i32> {
                     Ok(0)
                 }
             },
+            Command::Custom { cmd } => {
+                match cmd {
+                    CommandCmd::New { name } => {
+                        let path = CommandRegistry::create_project_command(&root, name)?;
+                        println!("Created {}", path.display());
+                        Ok(0)
+                    }
+                    CommandCmd::List => {
+                        let registry = CommandRegistry::load(&root);
+                        if registry.is_empty() {
+                            println!("No custom commands. Create one with `taskcode command new <name>`.");
+                        } else {
+                            for command in registry.list() {
+                                let hint = command
+                                    .argument_hint
+                                    .as_ref()
+                                    .map(|h| format!(" {h}"))
+                                    .unwrap_or_default();
+                                println!("/{}{}  {}", command.name, hint, command.description);
+                            }
+                        }
+                        Ok(0)
+                    }
+                }
+            }
+            Command::Sessions { cmd } => sessions::run(&root, cmd),
+            Command::Completions { shell } => {
+                let mut command = Args::command();
+                clap_complete::generate(*shell, &mut command, "taskcode", &mut std::io::stdout());
+                Ok(0)
+            }
+            Command::Update {
+                version,
+                check,
+                force,
+            } => update::run(version.clone(), *check, *force).await,
+            Command::Init => {
+                let path = root.join("TASKCODE.md");
+                if path.exists() {
+                    println!("{} already exists", path.display());
+                } else {
+                    let content = "# TASKCODE.md\n\nProject rules for TASK CODE. Keep this short and concrete.\n\n## Build and test\n\n- `cargo test`\n\n## Conventions\n\n- ...\n";
+                    std::fs::write(&path, content)?;
+                    println!("Created {}", path.display());
+                }
+                Ok(0)
+            }
         };
     }
 

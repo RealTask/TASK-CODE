@@ -62,9 +62,10 @@ pub fn run(root: &Path, config: &Config) -> Result<i32> {
         false,
         "provider",
         &format!(
-            "{} / {} (max_tokens {}, context {})",
+            "{} / {} @ {} (max_tokens {}, context {})",
             config.provider.kind,
             config.provider.model,
+            config.provider.base_url_or_default(),
             config.provider.max_tokens,
             config.provider.context_tokens
         ),
@@ -72,10 +73,7 @@ pub fn run(root: &Path, config: &Config) -> Result<i32> {
 
     let env_name = config.provider.api_key_env_name();
     let key_ok = config.api_key().is_some();
-    let needs_key = !matches!(
-        config.provider.kind.to_ascii_lowercase().as_str(),
-        "ollama" | "mock"
-    );
+    let needs_key = config.provider.requires_api_key();
     if key_ok {
         row(
             true,
@@ -116,9 +114,9 @@ pub fn run(root: &Path, config: &Config) -> Result<i32> {
         }
         None => row(
             true,
-            true,
+            false,
             "web_search",
-            "not configured (web_search tool will report this)",
+            "duckduckgo (no API key needed; override under [web_search])",
         ),
     }
 

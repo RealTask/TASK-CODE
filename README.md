@@ -1,45 +1,76 @@
 # TASK CODE
 
+[![CI](https://github.com/RealTask/Task-Code/actions/workflows/ci.yml/badge.svg)](https://github.com/RealTask/Task-Code/actions/workflows/ci.yml)
+[![Release](https://github.com/RealTask/Task-Code/actions/workflows/release.yml/badge.svg)](https://github.com/RealTask/Task-Code/actions/workflows/release.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Rust 1.80+](https://img.shields.io/badge/rust-1.80%2B-orange.svg)](https://www.rust-lang.org)
+
 **TASK CODE** is a fast, single-binary coding agent for the terminal, written in Rust. It reads a codebase, plans, edits files, runs commands, verifies its own work and repeats until the task is done.
 
 - Binary: `taskcode` · Linux, macOS and Windows
 - One binary, no runtime dependencies · cold start well under 100 ms
 - Streaming Markdown chat, animated boot logo and mascot, diff/approval prompts
 - Permission modes, checkpoints with `/undo`, secret redaction, destructive-command guard
-- Skills, subagents, MCP client, hooks, sessions, context compaction, loop commands
+- Skills, custom slash commands, subagents, MCP client, hooks, sessions, context compaction, loop commands
+- Any OpenAI-compatible provider, plus Anthropic and Ollama, with built-in presets
 - Headless mode with JSON events for scripting and CI
+- Installer scripts with checksum verification, shell completions and self-update
 
 ---
 
 ## Install
+
+### One-line install (Linux and macOS)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/RealTask/Task-Code/main/install.sh | sh
+```
+
+### Windows (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/RealTask/Task-Code/main/install.ps1 | iex
+```
 
 ### From source
 
 ```bash
 git clone https://github.com/RealTask/Task-Code.git
 cd Task-Code
-cargo build --release
+cargo build --release --locked
 # binary at target/release/taskcode (taskcode.exe on Windows)
 ```
 
 Copy `target/release/taskcode` somewhere on your `PATH`, or:
 
 ```bash
-cargo install --path crates/cli
+cargo install --path crates/cli --locked
 ```
 
 Requirements: Rust 1.80+ (stable), a C linker, and `git` for the git tools.
 
+### Docker
+
+```bash
+docker build -t taskcode .
+docker run --rm -it -e ANTHROPIC_API_KEY -v "$PWD:/workspace" taskcode doctor
+```
+
+Install scripts verify SHA-256 checksums, add `~/.local/bin` to your `PATH`, and
+install shell completions. See [`docs/INSTALL.md`](docs/INSTALL.md) for all
+options, package managers, manual installs, uninstall and troubleshooting.
+
 ### Quick start
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...        # or OPENAI_API_KEY, or use Ollama
+export ANTHROPIC_API_KEY=sk-ant-...        # or OPENAI_API_KEY, GEMINI_API_KEY, or Ollama
 taskcode                                    # interactive UI
 taskcode "add a login page"                 # open the UI with an initial prompt
 taskcode -p "run tests and fix" --mode auto-edit
 taskcode --resume
 taskcode --no-anim
 taskcode doctor                             # check the setup
+taskcode update --check                     # check for a newer release
 ```
 
 ---
@@ -57,10 +88,10 @@ See [`config.example.toml`](config.example.toml) for every option.
 
 ```toml
 [provider]
-kind = "anthropic"            # anthropic | openai | ollama
+kind = "anthropic"            # see the provider table below
 model = "claude-sonnet-4-5"   # never hardcoded in the binary
 # base_url = "https://api.openai.com/v1"
-api_key_env = "ANTHROPIC_API_KEY"
+# api_key_env = "ANTHROPIC_API_KEY"
 max_tokens = 8192
 context_tokens = 200000
 input_cost_per_mtok = 3.0
@@ -76,22 +107,46 @@ anim = true
 
 ### Providers
 
-| `kind` | Endpoint | API key |
-| --- | --- | --- |
-| `anthropic` | `https://api.anthropic.com/v1/messages` (SSE streaming, prompt caching on the system prompt) | `ANTHROPIC_API_KEY` |
-| `openai` | `{base_url}/chat/completions`; default `https://api.openai.com/v1`. Works with any OpenAI-compatible API (OpenRouter, DeepSeek, Groq, vLLM, ...) | `OPENAI_API_KEY` |
-| `ollama` | `http://localhost:11434/v1` (OpenAI-compatible) | not required |
+`kind` selects a preset with a default base URL and API key environment
+variable. Set `base_url` or `api_key_env` to override either one. Any
+OpenAI-compatible endpoint also works with `kind = "openai-compatible"` and a
+custom `base_url`.
 
-API keys are read from the environment variable named by `api_key_env` first, then from `~/.taskcode/credentials.toml` (mode `0600`). Save a key there with your own editor:
+| `kind` | Default base URL | API key env |
+| --- | --- | --- |
+| `anthropic` | `https://api.anthropic.com` | `ANTHROPIC_API_KEY` |
+| `openai` | `https://api.openai.com/v1` | `OPENAI_API_KEY` |
+| `openrouter` | `https://openrouter.ai/api/v1` | `OPENROUTER_API_KEY` |
+| `deepseek` | `https://api.deepseek.com/v1` | `DEEPSEEK_API_KEY` |
+| `groq` | `https://api.groq.com/openai/v1` | `GROQ_API_KEY` |
+| `gemini` | `https://generativelanguage.googleapis.com/v1beta/openai` | `GEMINI_API_KEY` |
+| `mistral` | `https://api.mistral.ai/v1` | `MISTRAL_API_KEY` |
+| `xai` | `https://api.x.ai/v1` | `XAI_API_KEY` |
+| `together` | `https://api.together.xyz/v1` | `TOGETHER_API_KEY` |
+| `fireworks` | `https://api.fireworks.ai/inference/v1` | `FIREWORKS_API_KEY` |
+| `perplexity` | `https://api.perplexity.ai` | `PERPLEXITY_API_KEY` |
+| `cerebras` | `https://api.cerebras.ai/v1` | `CEREBRAS_API_KEY` |
+| `ollama` | `http://localhost:11434/v1` | not required |
+| `mock` | — (scripted, for tests) | not required |
+
+Anthropic uses SSE streaming and prompt caching on the system prompt. OpenAI
+and OpenAI-compatible providers stream chat completions with tool calls.
+Ollama uses its OpenAI-compatible endpoint.
+
+API keys are read from the environment variable named by `api_key_env` first,
+then from `~/.taskcode/credentials.toml` (mode `0600`). Save a key there with
+your own editor:
 
 ```toml
 # ~/.taskcode/credentials.toml
 [api_keys]
 anthropic = "sk-ant-..."
 openai = "sk-..."
+deepseek = "sk-..."
 ```
 
-Secrets are redacted from tool output, logs and error messages (`sk-...`, `ghp_...`, `AKIA...`, Bearer tokens, `password = ...`).
+Secrets are redacted from tool output, logs and error messages (`sk-...`,
+`ghp_...`, `AKIA...`, Bearer tokens, `password = ...`).
 
 ---
 
@@ -106,7 +161,10 @@ Secrets are redacted from tool output, logs and error messages (`sk-...`, `ghp_.
 5. After edits, runs diagnostics and the test suite automatically; failures are fed back to be fixed.
 6. Repeats until the model gives a final answer or a limit is hit.
 
-Limits from `[agent]`: `max_turns`, `max_tokens`, `max_cost_usd`, `max_time_secs`. Network errors are retried twice with exponential backoff. `Esc` cancels cleanly at any point. Context is compacted automatically above 80% of `context_tokens` by summarizing older turns.
+Limits from `[agent]`: `max_turns`, `max_tokens`, `max_cost_usd`, `max_time_secs`.
+Network errors are retried twice with exponential backoff. `Esc` cancels
+cleanly at any point. Context is compacted automatically above 80% of
+`context_tokens` by summarizing older turns.
 
 ### Keyboard
 
@@ -131,11 +189,14 @@ Limits from `[agent]`: `max_turns`, `max_tokens`, `max_cost_usd`, `max_time_secs
 | `/clear` | clear the conversation |
 | `/compact` | summarize older context now |
 | `/resume [id]` | resume the latest or a given session |
+| `/sessions` | list saved sessions in this project |
 | `/undo` | restore files from the last edit checkpoint |
 | `/diff` | git diff of the working tree |
 | `/cost` | turns, tokens, cost, context usage |
 | `/init` | create `TASKCODE.md` |
 | `/skills`, `/skill <name>` | list skills / load one |
+| `/commands` | list custom commands from `.taskcode/commands` |
+| `/<command> [args]` | run a custom command |
 | `/mcp` | MCP servers and tools |
 | `/theme [dark\|light\|neon]` | show or switch theme |
 | `/loop <interval> <prompt>` | repeat a prompt on a timer (`30s`, `5m`, `1h`) |
@@ -157,7 +218,7 @@ Options:
       --resume [<ID>]      resume the latest or a specific session
       --mode <MODE>        plan | ask | auto-edit | full-auto
       --model <NAME>       override model
-      --provider <KIND>    anthropic | openai | ollama
+      --provider <KIND>    anthropic | openai | openrouter | deepseek | gemini | ...
       --theme <NAME>       dark | light | neon
       --no-anim            disable boot animation and animated widgets
   -y, --yes                approve tool calls without prompting (headless)
@@ -165,9 +226,17 @@ Options:
 
 Commands:
   doctor                   check config, API key, skills, MCP, sandbox, tests
+  config                   show config paths and effective provider
+  init                     create a starter TASKCODE.md
   skill new <name>         create .taskcode/skills/<name>/SKILL.md
   skill list               list built-in, user and project skills
-  config                   show config paths and effective provider
+  command new <name>       create .taskcode/commands/<name>.md
+  command list             list custom commands
+  sessions list [--json]   list saved sessions
+  sessions show <id>       show a session transcript
+  sessions delete <id>     delete a saved session
+  completions <shell>      print bash/zsh/fish/powershell/elvish completions
+  update [--check]         check for or install a newer release
 ```
 
 Headless mode is used automatically when `-p`/`--json` is given or stdout is not a terminal:
@@ -179,6 +248,47 @@ echo "explain src/main.rs" | taskcode -p --yes
 
 In headless mode tool calls that need approval are denied unless `--yes` is passed. Destructive commands are still flagged in the approval reason.
 
+### Custom commands
+
+Put Markdown files in `.taskcode/commands/` (project) or
+`~/.taskcode/commands/` (user). Front matter sets the description and argument
+hint; the body is the prompt. `$ARGUMENTS` expands to all arguments and
+`$1`..`$9` expand to individual arguments.
+
+```markdown
+---
+description: Review the current diff for real bugs
+argument-hint: [focus]
+---
+
+Review my current changes, focusing on $ARGUMENTS. Report concrete bugs with
+file and line. Do not rewrite unrelated code.
+```
+
+Then run `/review security` in the TUI. Create a starter file with
+`taskcode command new review` and list them with `taskcode command list`.
+
+### Shell completions
+
+```bash
+taskcode completions bash > ~/.local/share/bash-completion/completions/taskcode
+taskcode completions zsh > ~/.zsh/completions/_taskcode
+taskcode completions fish > ~/.config/fish/completions/taskcode.fish
+```
+
+The install scripts set these up automatically.
+
+### Self-update
+
+```bash
+taskcode update --check
+taskcode update
+taskcode update --version 0.2.0
+```
+
+The updater downloads the release archive for your platform, verifies it
+against the release `SHA256SUMS`, and replaces the running binary.
+
 ---
 
 ## Built-in tools
@@ -189,7 +299,7 @@ In headless mode tool calls that need approval are denied unless `--yes` is pass
 | Search | `glob`, `grep`, `find_symbol` |
 | Shell | `bash`, `bg_start`, `bg_output`, `bg_kill` |
 | Git | `git_status`, `git_diff`, `git_log`, `git_commit` |
-| Web | `web_fetch`, `web_search` (Brave or Tavily, configured under `[web_search]`) |
+| Web | `web_fetch`, `web_search` (Brave, Tavily or keyless DuckDuckGo) |
 | Agent | `todo_write`, `ask_user`, `spawn_subagent`, `load_skill`, `memory` |
 | Quality | `run_tests`, `diagnostics`, `undo` |
 
@@ -200,6 +310,8 @@ Rules enforced by the tools:
 - Long output is capped and says how much was cut; every command has a timeout.
 - On Windows shell tools run through PowerShell; elsewhere `bash -lc`.
 - A checkpoint is taken before every write/edit/patch so `/undo` restores the previous files.
+- `web_search` works without an API key through DuckDuckGo; configure Brave or
+  Tavily under `[web_search]` for higher rate limits and better snippets.
 
 ---
 
@@ -265,7 +377,7 @@ Environment: `TASKCODE_EVENT`, `TASKCODE_TOOL`, `TASKCODE_ARGS`, `TASKCODE_RESUL
 
 **Memory** — the `memory` tool manages `.taskcode/memory.md`, which is injected into the system prompt in later sessions.
 
-**Sessions** — every turn is saved to `.taskcode/sessions/<id>.jsonl` (meta line + one JSON message per line). Resume with `--resume [id]` or `/resume`.
+**Sessions** — every turn is saved to `.taskcode/sessions/<id>.jsonl` (meta line + one JSON message per line). Resume with `--resume [id]` or `/resume`, and manage them from the CLI with `taskcode sessions list|show|delete`.
 
 ---
 
@@ -273,14 +385,17 @@ Environment: `TASKCODE_EVENT`, `TASKCODE_TOOL`, `TASKCODE_ARGS`, `TASKCODE_RESUL
 
 ```text
 crates/
-  cli/     binary: args, TUI runner, headless mode, doctor, slash commands
-  core/    agent loop, loops, subagents, context, sessions, budget, hooks, memory, prompts, config, MCP adapters
-  llm/     Provider trait, Anthropic, OpenAI-compatible, Ollama, SSE parser, mock provider
+  cli/     binary: args, TUI runner, headless mode, doctor, slash commands, sessions, update
+  core/    agent loop, loops, subagents, context, sessions, budget, hooks, memory, prompts, config, custom commands, MCP adapters
+  llm/     Provider trait, presets, Anthropic, OpenAI-compatible, Ollama, SSE parser, mock provider
   tools/   Tool trait, registry and all built-in tools
   safety/  permission modes, destructive-command detection, redaction, checkpoints, sandbox detection
   skills/  skill loader/registry and 10 built-in SKILL.md files
   mcp/     stdio MCP client
   tui/     ratatui UI: state, key handling, themes, animations
+install.sh / install.ps1 / uninstall.sh   platform installers
+Makefile, Dockerfile, packaging/          local builds, container, deb/rpm and Homebrew templates
+docs/INSTALL.md                           detailed installation guide
 ```
 
 Dependency rule: `core` uses `llm`, `tools`, `safety`, `skills`, `mcp`; `tui` and `cli` use `core`; `tools` never depends on `core`.
@@ -290,20 +405,39 @@ Dependency rule: `core` uses `llm`, `tools`, `safety`, `skills`, `mcp`; `tui` an
 ## Development
 
 ```bash
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-cargo build --workspace --release
+make check          # cargo fmt --check, clippy -D warnings, tests
+make release        # optimized build
+make dist           # local release archive + SHA256SUMS
+make install        # build and install to ~/.local/bin
 ```
 
-Tests need no API key: the agent loop is tested with a scripted `MockProvider` (`crates/llm/src/mock.rs`), including tool execution, read-before-edit, interactive approvals, plan mode, destructive-command denial, outside-path denial, subagents, `/goal`, compaction, skills, checkpoints and CLI smoke tests. CI runs fmt, clippy, tests and a release build on Linux, macOS and Windows.
+Raw Cargo commands:
+
+```bash
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+cargo build --workspace --release --locked
+```
+
+Tests need no API key: the agent loop is tested with a scripted `MockProvider`
+(`crates/llm/src/mock.rs`), including tool execution, read-before-edit,
+interactive approvals, plan mode, destructive-command denial, outside-path
+denial, subagents, `/goal`, compaction, skills, checkpoints, custom commands,
+sessions CLI, shell completions and installer smoke tests. CI runs fmt, clippy,
+tests and a release build on Linux, macOS and Windows, plus script checks.
+
+Releases are built by `.github/workflows/release.yml` when a `v*` tag is
+pushed. The workflow produces archives for Linux x86_64/arm64, macOS
+Intel/Apple Silicon and Windows x64, `.deb` and `.rpm` packages, `SHA256SUMS`,
+and a generated Homebrew formula.
 
 ### Known limits
 
 - Highlighting uses terminal colours and simple Markdown styling; `syntect` and `tree-sitter` are not wired in yet, and `find_symbol` uses a declaration-pattern search instead of a parser.
 - OS sandboxing is detected, not enforced (see Safety).
 - `grep` uses the `regex` crate over files walked with `ignore`, not `grep-searcher`.
-- `web_search` needs a Brave or Tavily key; without one the tool returns a clear configuration error.
+- Keyless `web_search` uses DuckDuckGo's HTML endpoint; if it changes markup, configure Brave or Tavily under `[web_search]`.
 
 ## License
 

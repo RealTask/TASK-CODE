@@ -17,12 +17,18 @@ taskcode-skills.workspace = true
 taskcode-tui.workspace = true
 anyhow.workspace = true
 clap.workspace = true
+clap_complete.workspace = true
 crossterm.workspace = true
+flate2.workspace = true
 ratatui.workspace = true
+reqwest.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
+tar.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
 taskcode-llm.workspace = true
