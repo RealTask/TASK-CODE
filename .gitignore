@@ -1,0 +1,6 @@
+/target
+**/*.rs.bk
+.taskcode/checkpoints
+.taskcode/sessions
+.taskcode/bg
+.taskcode/memory.md

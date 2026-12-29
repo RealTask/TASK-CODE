@@ -1,0 +1,49 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/cli",
+  "crates/core",
+  "crates/llm",
+  "crates/tools",
+  "crates/safety",
+  "crates/skills",
+  "crates/mcp",
+  "crates/tui",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/RealTask/Task-Code"
+rust-version = "1.80"
+
+[workspace.dependencies]
+anyhow = "1"
+async-trait = "0.1"
+clap = { version = "4", features = ["derive"] }
+crossterm = "0.28"
+eventsource-stream = "0.2"
+futures-util = "0.3"
+globset = "0.4"
+ignore = "0.4"
+ratatui = "0.29"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+similar = "2"
+tokio = { version = "1", features = ["full"] }
+tokio-util = "0.7"
+toml = "0.8"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+taskcode-safety = { path = "crates/safety" }
+taskcode-llm = { path = "crates/llm" }
+taskcode-tools = { path = "crates/tools" }
+taskcode-skills = { path = "crates/skills" }
+taskcode-mcp = { path = "crates/mcp" }
+taskcode-core = { path = "crates/core" }
+taskcode-tui = { path = "crates/tui" }
