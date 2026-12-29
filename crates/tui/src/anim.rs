@@ -16,9 +16,9 @@ pub const SMALL_LOGO: &[&str] = &[
 
 pub const CRAB: [&str; 3] = ["(\\/) (o_o) (\\/)", "(\\/) (-_-) (\\/)", "(\\|) (^_^) (|/)"];
 
-pub const SPINNER: [&str; 4] = ["|", "/", "-", "\\"];
+pub const SPINNER: [&str; 8] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧"];
 
-pub const BOOT_MS: u64 = 1200;
+pub const BOOT_MS: u64 = 450;
 
 #[derive(Clone, Debug)]
 pub struct AnimState {
@@ -158,7 +158,7 @@ mod tests {
     fn boot_reveals_columns_and_skips() {
         let mut a = AnimState::new(true);
         assert_eq!(a.revealed_columns(50), 0);
-        a.advance(600);
+        a.advance(BOOT_MS / 2);
         assert_eq!(a.revealed_columns(50), 25);
         a.skip_boot();
         assert!(a.boot_done);

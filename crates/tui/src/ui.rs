@@ -1,11 +1,22 @@
-use crate::anim::{logo_for_width, logo_lines, progress_bar};
-use crate::app::{App, EntryKind};
+//! Production terminal renderer.
+//!
+//! Layout: compact header → conversation (with optional todos sidebar) →
+//! contextual status line → multiline composer → key hints. Overlays render
+//! above the canvas with rounded borders and clear focus states.
+
+use crate::anim::{logo_lines, progress_bar, SMALL_LOGO};
+use crate::app::{App, CompletionKind, EntryKind, Overlay, ToolStatus};
 use crate::events::entry_prefix;
+use crate::markdown::{inline_spans, preview, render_markdown};
 use crate::theme::Palette;
 use ratatui::layout::{Alignment, Constraint, Layout, Rect};
+use ratatui::prelude::Stylize;
 use ratatui::style::{Modifier, Style};
+use ratatui::symbols::border;
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Clear, Paragraph, Wrap};
+use ratatui::widgets::{
+    Block, Borders, Clear, Paragraph, Scrollbar, ScrollbarOrientation, ScrollbarState, Wrap,
+};
 use ratatui::Frame;
 use taskcode_safety::Mode;
 
@@ -17,23 +28,47 @@ pub fn draw(frame: &mut Frame, app: &App) {
         return;
     }
 
+    let input_height = composer_height(app, area.width);
+    let hints_height = if app.show_hints && area.height >= 10 {
+        1
+    } else {
+        0
+    };
     let chunks = Layout::vertical([
+        Constraint::Length(1),
         Constraint::Min(3),
         Constraint::Length(1),
-        Constraint::Length(3),
+        Constraint::Length(input_height),
+        Constraint::Length(hints_height),
     ])
     .split(area);
-    let main = chunks[0];
-    if app.todos.is_empty() {
-        draw_chat(frame, main, app, &palette);
-    } else {
-        let cols = Layout::horizontal([Constraint::Min(24), Constraint::Length(30)]).split(main);
+
+    draw_header(frame, chunks[0], app, &palette);
+    let body = chunks[1];
+    if app.show_todos && !app.todos.is_empty() && body.width >= 76 {
+        let cols = Layout::horizontal([Constraint::Min(30), Constraint::Length(30)]).split(body);
         draw_chat(frame, cols[0], app, &palette);
         draw_todos(frame, cols[1], app, &palette);
+    } else {
+        draw_chat(frame, body, app, &palette);
     }
-    draw_status(frame, chunks[1], app, &palette);
-    draw_input(frame, chunks[2], app, &palette);
+    draw_status_line(frame, chunks[2], app, &palette);
+    draw_composer(frame, chunks[3], app, &palette);
+    if hints_height > 0 {
+        draw_hints(frame, chunks[4], app, &palette);
+    }
 
+    if app.completion.is_some() {
+        draw_completion(frame, chunks[3], app, &palette);
+    }
+    match app.overlay {
+        Overlay::Help => draw_help(frame, area, app, &palette),
+        Overlay::Palette => draw_palette(frame, area, app, &palette),
+        Overlay::ToolDetail { index, scroll } => {
+            draw_tool_detail(frame, area, app, index, scroll, &palette)
+        }
+        Overlay::None => {}
+    }
     if app.approval.is_some() {
         draw_approval(frame, area, app, &palette);
     }
@@ -42,28 +77,42 @@ pub fn draw(frame: &mut Frame, app: &App) {
     }
 }
 
+fn composer_height(app: &App, width: u16) -> u16 {
+    let lines = app
+        .input
+        .lines()
+        .count()
+        .max(1)
+        .max((app.input.len() / width.saturating_sub(4).max(1) as usize).min(6));
+    (lines as u16 + 2).clamp(3, 7)
+}
+
+fn rounded_block(title: Line<'static>, border: ratatui::style::Color) -> Block<'static> {
+    Block::default()
+        .borders(Borders::ALL)
+        .border_set(border::ROUNDED)
+        .border_style(Style::default().fg(border))
+        .title(title)
+}
+
 fn draw_boot(frame: &mut Frame, app: &App, palette: &Palette, area: Rect) {
     frame.render_widget(Clear, area);
-    let logo = logo_for_width(area.width.saturating_sub(4));
-    let width = logo.iter().map(|l| l.chars().count()).max().unwrap_or(0);
-    let reveal = app.anim.revealed_columns(width);
-    let mut lines: Vec<Line> = logo_lines(logo, palette, Some(reveal));
+    let logo = logo_lines(SMALL_LOGO, palette, None);
+    let mut lines: Vec<Line> = logo;
     lines.push(Line::from(""));
     lines.push(Line::from(Span::styled(
-        app.anim.mascot().to_string(),
-        Style::default()
-            .fg(palette.accent)
-            .add_modifier(Modifier::BOLD),
+        "TASK CODE  —  terminal coding agent",
+        Style::default().fg(palette.fg).add_modifier(Modifier::BOLD),
     )));
     lines.push(Line::from(Span::styled(
-        "TASK CODE — terminal coding agent",
+        "Reads your code, plans, edits, verifies.",
         Style::default().fg(palette.dim),
     )));
     let pct = ((app.anim.boot_elapsed_ms as f32 / crate::anim::BOOT_MS as f32).clamp(0.0, 1.0)
         * 100.0) as u8;
     lines.push(Line::from(Span::styled(
-        format!("{}  press any key to skip", progress_bar(pct, 16)),
-        Style::default().fg(palette.dim),
+        format!("{}  press any key to skip", progress_bar(pct, 14)),
+        Style::default().fg(palette.subtle),
     )));
     let height = lines.len() as u16;
     let rect = Rect {
@@ -75,79 +124,1075 @@ fn draw_boot(frame: &mut Frame, app: &App, palette: &Palette, area: Rect) {
     frame.render_widget(Paragraph::new(lines).alignment(Alignment::Center), rect);
 }
 
-fn draw_chat(frame: &mut Frame, area: Rect, app: &App, palette: &Palette) {
-    if area.height < 1 || area.width < 4 {
+fn draw_header(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
+    if area.height == 0 || area.width < 8 {
         return;
     }
-    let mut lines: Vec<Line> = Vec::new();
+    let s = &app.status;
+    if !app.show_status {
+        frame.render_widget(
+            Paragraph::new(Line::from(vec![
+                Span::styled(
+                    " ◆ ",
+                    Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+                ),
+                Span::styled(
+                    "taskcode",
+                    Style::default().fg(p.fg).add_modifier(Modifier::BOLD),
+                ),
+            ])),
+            area,
+        );
+        return;
+    }
+    let mode_color = match s.mode {
+        Mode::Plan => p.tool,
+        Mode::Ask => p.warn,
+        Mode::AutoEdit => p.success,
+        Mode::FullAuto => p.error,
+    };
+
+    // Right-aligned metrics: mode · model · context bar · cost
+    let ctx = s.context_pct.min(100);
+    let filled = ((ctx as usize * 8) + 50) / 100;
+    let bar = format!("{}{}", "█".repeat(filled), "░".repeat(8 - filled));
+    let mut right = vec![
+        Span::styled(
+            format!(" {} ", s.mode.as_str()),
+            Style::default()
+                .fg(mode_color)
+                .bg(p.surface_alt)
+                .add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(" ", Style::default()),
+        Span::styled(fit(&s.model, 28), Style::default().fg(p.fg)),
+        Span::styled("  ", Style::default()),
+        Span::styled(
+            bar,
+            Style::default().fg(if ctx >= 80 { p.warn } else { p.accent }),
+        ),
+        Span::styled(format!(" {}%", ctx), Style::default().fg(p.muted)),
+        Span::styled("  ", Style::default()),
+        Span::styled(format!("${:.4}", s.cost_usd), Style::default().fg(p.dim)),
+    ];
+    if app.busy {
+        right.push(Span::styled(
+            format!("  {} working", app.anim.spinner()),
+            Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+        ));
+    }
+
+    let right_width: usize = right.iter().map(|s| s.width()).sum();
+    let left_max = (area.width as usize).saturating_sub(right_width + 2);
+    let mut left = vec![
+        Span::styled(
+            " ◆ ",
+            Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(
+            "taskcode",
+            Style::default().fg(p.fg).add_modifier(Modifier::BOLD),
+        ),
+    ];
+    if let Some(branch) = &s.branch {
+        if left_max > 16 {
+            left.push(Span::styled("  ", Style::default()));
+            left.push(Span::styled(
+                fit(&format!("⎇ {branch}"), left_max.saturating_sub(14)),
+                Style::default().fg(p.muted),
+            ));
+        }
+    }
+    let left_width: usize = left.iter().map(|s| s.width()).sum();
+    let pad = (area.width as usize).saturating_sub(left_width + right_width);
+    let mut spans = left;
+    spans.push(Span::raw(" ".repeat(pad)));
+    spans.extend(right);
+    frame.render_widget(Paragraph::new(Line::from(spans)), area);
+}
+
+fn draw_chat(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
+    if area.height == 0 || area.width < 4 {
+        return;
+    }
+    let mut lines: Vec<Line<'static>> = Vec::new();
     if app.entries.is_empty() {
-        lines.push(Line::from(Span::styled(
-            "Ask TASK CODE to build, fix or explain something.  /help for commands.",
-            Style::default().fg(palette.dim),
-        )));
+        push_welcome(&mut lines, app, p);
+    } else {
+        for entry in &app.entries {
+            push_entry(&mut lines, entry, app, p);
+        }
+    }
+    if app.busy {
+        let elapsed = app
+            .busy_elapsed()
+            .map(|d| format!("{}s", d.as_secs().max(1)))
+            .unwrap_or_default();
+        let note = if app.note.is_empty() {
+            "Working".to_string()
+        } else {
+            app.note.clone()
+        };
         lines.push(Line::from(""));
+        lines.push(Line::from(vec![
+            Span::styled(
+                format!(" {} ", app.anim.spinner()),
+                Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(
+                format!(
+                    "{note}{}",
+                    if elapsed.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" · {elapsed}")
+                    }
+                ),
+                Style::default().fg(p.accent),
+            ),
+            Span::styled("  ·  Esc to cancel", Style::default().fg(p.subtle)),
+        ]));
+    }
+
+    let total = wrapped_line_count(&lines, area.width);
+    let visible = area.height as usize;
+    let max_scroll = total.saturating_sub(visible);
+    let offset = max_scroll.saturating_sub(app.scroll.min(max_scroll));
+    let show_scrollbar = max_scroll > 0;
+    let text_width = if show_scrollbar {
+        area.width.saturating_sub(1)
+    } else {
+        area.width
+    };
+
+    let paragraph = Paragraph::new(lines)
+        .wrap(Wrap { trim: false })
+        .scroll((offset.min(u16::MAX as usize) as u16, 0));
+    frame.render_widget(
+        paragraph,
+        Rect {
+            width: text_width,
+            ..area
+        },
+    );
+
+    if show_scrollbar {
+        let mut state = ScrollbarState::new(max_scroll).position(offset);
+        frame.render_stateful_widget(
+            Scrollbar::new(ScrollbarOrientation::VerticalRight)
+                .begin_symbol(None)
+                .end_symbol(None)
+                .thumb_symbol("▓")
+                .track_symbol(Some("░"))
+                .thumb_style(Style::default().fg(p.border_focus))
+                .track_style(Style::default().fg(p.subtle)),
+            area,
+            &mut state,
+        );
+        if app.scroll > 0 {
+            let badge = format!(" ↑ {} lines below ", app.scroll.min(9999));
+            let rect = Rect {
+                x: area.x + area.width.saturating_sub(badge.len() as u16 + 2),
+                y: area.y,
+                width: badge.len() as u16,
+                height: 1,
+            };
+            frame.render_widget(
+                Paragraph::new(Span::styled(
+                    badge,
+                    Style::default().fg(p.accent).bg(p.surface),
+                )),
+                rect,
+            );
+        }
+    }
+}
+
+fn push_welcome(lines: &mut Vec<Line<'static>>, app: &App, p: &Palette) {
+    for l in logo_lines(SMALL_LOGO, p, None) {
+        lines.push(l);
+    }
+    lines.push(Line::from(""));
+    lines.push(Line::from(Span::styled(
+        "  Ask TASK CODE to build, fix, review or explain code.",
+        Style::default().fg(p.fg).add_modifier(Modifier::BOLD),
+    )));
+    lines.push(Line::from(vec![
+        Span::styled("  ", Style::default()),
+        Span::styled(
+            "❯",
+            Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(" Type ", Style::default().fg(p.dim)),
+        Span::styled("/help", Style::default().fg(p.accent)),
+        Span::styled(" for commands, ", Style::default().fg(p.dim)),
+        Span::styled("@", Style::default().fg(p.accent)),
+        Span::styled(" to reference files, ", Style::default().fg(p.dim)),
+        Span::styled("Ctrl+P", Style::default().fg(p.accent)),
+        Span::styled(" for the command palette.", Style::default().fg(p.dim)),
+    ]));
+    lines.push(Line::from(""));
+    lines.push(Line::from(Span::styled(
+        format!("  {}  Ready · {}", app.anim.mascot(), app.status.model),
+        Style::default().fg(p.subtle),
+    )));
+}
+
+fn push_entry(
+    lines: &mut Vec<Line<'static>>,
+    entry: &crate::app::ChatEntry,
+    app: &App,
+    p: &Palette,
+) {
+    match entry.kind {
+        EntryKind::User => {
+            lines.push(Line::from(""));
+            let prefix = Span::styled(
+                entry_prefix(EntryKind::User),
+                Style::default().fg(p.user).add_modifier(Modifier::BOLD),
+            );
+            let base = Style::default().fg(p.fg).add_modifier(Modifier::BOLD);
+            let mut first = true;
+            for raw in entry.text.lines() {
+                let mut spans = Vec::new();
+                if first {
+                    spans.push(prefix.clone());
+                    first = false;
+                } else {
+                    spans.push(Span::raw("  "));
+                }
+                spans.extend(inline_spans(raw, p, base, 0));
+                lines.push(Line::from(spans));
+            }
+        }
+        EntryKind::Assistant => {
+            lines.push(Line::from(""));
+            let prefix = Span::styled(
+                entry_prefix(EntryKind::Assistant),
+                Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+            );
+            if entry.text.trim().is_empty() && !entry.done {
+                lines.push(Line::from(vec![
+                    prefix,
+                    Span::styled(
+                        format!("{} thinking…", app.anim.spinner()),
+                        Style::default().fg(p.muted),
+                    ),
+                ]));
+            } else {
+                let md = render_markdown(&entry.text, p);
+                for (i, l) in md.into_iter().enumerate() {
+                    if l.width() == 0 {
+                        lines.push(Line::from(""));
+                        continue;
+                    }
+                    let mut spans = Vec::new();
+                    if i == 0 {
+                        spans.push(prefix.clone());
+                    } else {
+                        spans.push(Span::raw("  "));
+                    }
+                    spans.extend(l.spans);
+                    lines.push(Line::from(spans));
+                }
+                if !entry.done {
+                    lines.push(Line::from(vec![
+                        Span::raw("  "),
+                        Span::styled("▍", Style::default().fg(p.accent)),
+                    ]));
+                }
+            }
+        }
+        EntryKind::Tool => {
+            push_tool_entry(lines, entry, app, p);
+        }
+        EntryKind::Info => {
+            for raw in entry.text.lines() {
+                lines.push(Line::from(vec![
+                    Span::styled("· ", Style::default().fg(p.accent)),
+                    Span::styled(raw.to_string(), Style::default().fg(p.muted)),
+                ]));
+            }
+        }
+        EntryKind::Error => {
+            lines.push(Line::from(""));
+            for raw in entry.text.lines() {
+                lines.push(Line::from(vec![
+                    Span::styled(
+                        "✗ ",
+                        Style::default().fg(p.error).add_modifier(Modifier::BOLD),
+                    ),
+                    Span::styled(raw.to_string(), Style::default().fg(p.error)),
+                ]));
+            }
+        }
+    }
+}
+
+fn push_tool_entry(
+    lines: &mut Vec<Line<'static>>,
+    entry: &crate::app::ChatEntry,
+    app: &App,
+    p: &Palette,
+) {
+    let Some(meta) = &entry.tool else {
         lines.push(Line::from(Span::styled(
-            format!("{}  {}", app.anim.mascot(), "ready"),
-            Style::default().fg(palette.accent),
+            format!("● {}", entry.text),
+            Style::default().fg(p.tool),
+        )));
+        return;
+    };
+    let (status_glyph, status_color) = match meta.status {
+        ToolStatus::Running => (app.anim.spinner(), p.accent),
+        ToolStatus::Success => ("✓", p.success),
+        ToolStatus::Error => ("✗", p.error),
+    };
+    let duration = meta
+        .duration_ms
+        .map(|ms| {
+            if ms < 1000 {
+                format!("{ms}ms")
+            } else {
+                format!("{:.1}s", ms as f64 / 1000.0)
+            }
+        })
+        .unwrap_or_default();
+
+    let mut head = vec![
+        Span::styled(
+            entry_prefix(EntryKind::Tool),
+            Style::default().fg(p.tool).add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(
+            meta.name.clone(),
+            Style::default().fg(p.fg).add_modifier(Modifier::BOLD),
+        ),
+    ];
+    if !meta.summary.is_empty() {
+        head.push(Span::styled(
+            format!("({})", fit(&meta.summary, 60)),
+            Style::default().fg(p.muted),
+        ));
+    }
+    head.push(Span::styled(
+        format!("  {status_glyph} {duration}"),
+        Style::default().fg(status_color),
+    ));
+    lines.push(Line::from(head));
+
+    if !meta.output.is_empty() {
+        let (preview_lines, total) = preview(&meta.output, 3, 180);
+        let color = if meta.status == ToolStatus::Error {
+            p.error
+        } else {
+            p.dim
+        };
+        for l in &preview_lines {
+            lines.push(Line::from(vec![
+                Span::styled("  │ ", Style::default().fg(p.subtle)),
+                Span::styled(l.clone(), Style::default().fg(color)),
+            ]));
+        }
+        if total > preview_lines.len() {
+            let extra = total - preview_lines.len();
+            lines.push(Line::from(vec![
+                Span::styled("  │ ", Style::default().fg(p.subtle)),
+                Span::styled(
+                    format!("… {extra} more lines · Enter to inspect"),
+                    Style::default().fg(p.accent),
+                ),
+            ]));
+        }
+    } else if meta.status == ToolStatus::Running {
+        lines.push(Line::from(Span::styled(
+            "  │ running…",
+            Style::default().fg(p.subtle),
         )));
     }
-    for entry in &app.entries {
-        let color = match entry.kind {
-            EntryKind::User => palette.user,
-            EntryKind::Assistant => palette.fg,
-            EntryKind::Tool => palette.tool,
-            EntryKind::Info => palette.dim,
-            EntryKind::Error => palette.error,
+}
+
+fn draw_todos(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
+    let done = app.todos.iter().filter(|t| t.status == "completed").count();
+    let total = app.todos.len().max(1);
+    let pct = ((done * 100) / total) as u8;
+    let title = Line::from(vec![
+        Span::styled(
+            " Todos ",
+            Style::default().fg(p.fg).add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(
+            format!("{done}/{} ", app.todos.len()),
+            Style::default().fg(p.muted),
+        ),
+    ]);
+    let block = rounded_block(title, p.border);
+    let mut lines = vec![
+        Line::from(Span::styled(
+            progress_bar(pct, 18),
+            Style::default().fg(p.accent),
+        )),
+        Line::from(""),
+    ];
+    for item in &app.todos {
+        let (mark, color) = match item.status.as_str() {
+            "completed" => ("✓", p.success),
+            "in_progress" => ("◉", p.warn),
+            _ => ("○", p.subtle),
         };
-        let prefix = entry_prefix(entry.kind);
-        let mut first = true;
-        for raw in entry.text.lines() {
-            let mut spans = Vec::new();
-            if first {
+        lines.push(Line::from(vec![
+            Span::styled(format!("{mark} "), Style::default().fg(color)),
+            Span::styled(
+                fit(&item.content, 24),
+                Style::default().fg(if item.status == "completed" {
+                    p.muted
+                } else {
+                    p.fg
+                }),
+            ),
+        ]));
+    }
+    frame.render_widget(
+        Paragraph::new(lines)
+            .wrap(Wrap { trim: false })
+            .block(block),
+        area,
+    );
+}
+
+fn draw_status_line(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
+    if area.height == 0 {
+        return;
+    }
+    let mut left = Vec::new();
+    if let Some(toast) = &app.toast {
+        left.push(Span::styled(
+            if toast.is_error { "✗ " } else { "✓ " },
+            Style::default().fg(if toast.is_error { p.error } else { p.success }),
+        ));
+        left.push(Span::styled(
+            fit(&toast.message, area.width as usize / 2),
+            Style::default().fg(if toast.is_error { p.error } else { p.fg }),
+        ));
+    } else if app.busy {
+        left.push(Span::styled(
+            format!(
+                "{} {}",
+                app.anim.spinner(),
+                if app.note.is_empty() {
+                    "working"
+                } else {
+                    &app.note
+                }
+            ),
+            Style::default().fg(p.accent),
+        ));
+        left.push(Span::styled(
+            "  ·  Esc to cancel",
+            Style::default().fg(p.subtle),
+        ));
+    } else {
+        let tokens = format!(
+            "↑ {} ↓ {} · {} tokens",
+            app.status.input_tokens,
+            app.status.output_tokens,
+            token_k(app.status.input_tokens + app.status.output_tokens)
+        );
+        left.push(Span::styled("· ", Style::default().fg(p.accent)));
+        left.push(Span::styled(tokens, Style::default().fg(p.subtle)));
+    }
+    let mut right = Vec::new();
+    if app.scroll > 0 {
+        right.push(Span::styled(
+            format!("↑ {} lines · PgDn ", app.scroll.min(9999)),
+            Style::default().fg(p.accent),
+        ));
+    }
+    right.push(Span::styled(
+        format!("{} ", app.theme.name()),
+        Style::default().fg(p.subtle),
+    ));
+    let left_w: usize = left.iter().map(|s| s.width()).sum();
+    let right_w: usize = right.iter().map(|s| s.width()).sum();
+    let pad = (area.width as usize).saturating_sub(left_w + right_w);
+    left.push(Span::raw(" ".repeat(pad)));
+    left.extend(right);
+    frame.render_widget(Paragraph::new(Line::from(left)), area);
+}
+
+fn token_k(n: u32) -> String {
+    if n >= 1000 {
+        format!("{:.1}k", n as f64 / 1000.0)
+    } else {
+        n.to_string()
+    }
+}
+
+fn draw_composer(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
+    if area.height == 0 {
+        return;
+    }
+    let title = if app.note.is_empty() {
+        Line::from(vec![
+            Span::styled(
+                " ❯ ",
+                Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled("Message", Style::default().fg(p.muted)),
+        ])
+    } else {
+        Line::from(Span::styled(
+            format!(" {} ", app.note),
+            Style::default().fg(p.accent),
+        ))
+    };
+    let border = if app.busy { p.border } else { p.border_focus };
+    let block = rounded_block(title, border);
+    let inner = block.inner(area);
+    frame.render_widget(block, area);
+
+    if inner.height == 0 || inner.width == 0 {
+        return;
+    }
+    let chars: Vec<char> = app.input.chars().collect();
+    let cursor = app.cursor.min(chars.len());
+    let (cur_line, cur_col) = cursor_position(&chars, cursor);
+
+    let mut display_lines: Vec<String> = app.input.lines().map(|s| s.to_string()).collect();
+    if display_lines.is_empty() {
+        display_lines.push(String::new());
+    }
+    let first_visible = cur_line.saturating_sub(inner.height as usize - 1);
+    let visible_lines = &display_lines[first_visible.min(display_lines.len().saturating_sub(1))..];
+
+    if app.input.is_empty() {
+        frame.render_widget(
+            Paragraph::new(Span::styled(
+                "  Ask anything, / for commands, @ to attach a file…",
+                Style::default().fg(p.subtle),
+            )),
+            inner,
+        );
+        return;
+    }
+
+    let mut lines = Vec::new();
+    for (offset, raw) in visible_lines.iter().enumerate() {
+        let line_idx = first_visible + offset;
+        let prefix = if line_idx == 0 { " ❯ " } else { "   " };
+        let mut spans = vec![Span::styled(
+            prefix,
+            Style::default()
+                .fg(if line_idx == 0 { p.accent } else { p.subtle })
+                .add_modifier(Modifier::BOLD),
+        )];
+        let raw_chars: Vec<char> = raw.chars().collect();
+        if line_idx == cur_line {
+            let col = cur_col.min(raw_chars.len());
+            let before: String = raw_chars[..col].iter().collect();
+            spans.push(Span::styled(before, Style::default().fg(p.fg)));
+            if col < raw_chars.len() {
                 spans.push(Span::styled(
-                    prefix,
-                    Style::default().fg(color).add_modifier(Modifier::BOLD),
+                    raw_chars[col].to_string(),
+                    Style::default()
+                        .fg(p.fg)
+                        .bg(p.surface_alt)
+                        .add_modifier(Modifier::REVERSED),
                 ));
-                first = false;
+                let after: String = raw_chars[col + 1..].iter().collect();
+                spans.push(Span::styled(after, Style::default().fg(p.fg)));
             } else {
-                spans.push(Span::raw("  "));
+                spans.push(Span::styled(" ", Style::default().bg(p.accent)));
             }
-            let style = match entry.kind {
-                EntryKind::Tool => Style::default().fg(palette.dim),
-                _ => Style::default().fg(color),
-            };
-            spans.push(Span::styled(raw.to_string(), style));
-            lines.push(Line::from(spans));
+        } else {
+            spans.push(Span::styled(raw.clone(), Style::default().fg(p.fg)));
         }
-        if entry.text.is_empty() && entry.kind == EntryKind::Assistant && !entry.done {
-            lines.push(Line::from(vec![
-                Span::styled(prefix, Style::default().fg(palette.accent)),
-                Span::styled(
-                    format!("{} thinking…", app.anim.spinner()),
-                    Style::default().fg(palette.dim),
+        lines.push(Line::from(spans));
+    }
+    frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), inner);
+}
+
+fn cursor_position(chars: &[char], cursor: usize) -> (usize, usize) {
+    let mut line = 0;
+    let mut col = 0;
+    for &c in &chars[..cursor] {
+        if c == '\n' {
+            line += 1;
+            col = 0;
+        } else {
+            col += 1;
+        }
+    }
+    (line, col)
+}
+
+fn draw_completion(frame: &mut Frame, composer: Rect, app: &App, p: &Palette) {
+    let Some(c) = &app.completion else { return };
+    let max_items = c.items.len().min(7);
+    if max_items == 0 {
+        return;
+    }
+    let height = (max_items + 2) as u16;
+    let sidebar = if app.show_todos && !app.todos.is_empty() && composer.width >= 76 {
+        32
+    } else {
+        0
+    };
+    let width = composer
+        .width
+        .saturating_sub(2 + sidebar)
+        .clamp(24, 72)
+        .min(composer.width.saturating_sub(sidebar));
+    let y = composer.y.saturating_sub(height + 1);
+    let popup = Rect {
+        x: composer.x + 1,
+        y,
+        width,
+        height,
+    };
+    frame.render_widget(Clear, popup);
+    let title = match c.kind {
+        CompletionKind::Slash => " Commands ",
+        CompletionKind::Mention => " Files ",
+    };
+    let block = rounded_block(
+        Line::from(Span::styled(title, Style::default().fg(p.accent))),
+        p.border_focus,
+    );
+    let mut lines = Vec::new();
+    for (i, item) in c.items.iter().take(max_items).enumerate() {
+        let selected = i == c.selected;
+        let prefix = if c.kind == CompletionKind::Slash {
+            format!("/{}", item.name)
+        } else {
+            item.name.clone()
+        };
+        let mut spans = vec![
+            Span::styled(
+                if selected { " ❯ " } else { "   " },
+                Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(
+                fit(&prefix, 28),
+                Style::default()
+                    .fg(if selected { p.accent } else { p.fg })
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(
+                format!("  {}", fit(&item.description, 46)),
+                Style::default().fg(p.muted),
+            ),
+        ];
+        if selected {
+            let used: usize = spans.iter().map(|s| s.width()).sum();
+            spans.push(Span::styled(
+                " ".repeat((popup.width.saturating_sub(2) as usize).saturating_sub(used)),
+                Style::default().bg(p.surface_alt),
+            ));
+        }
+        lines.push(Line::from(spans));
+    }
+    frame.render_widget(Paragraph::new(lines).block(block), popup);
+}
+
+fn draw_hints(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
+    if area.height == 0 {
+        return;
+    }
+    let pairs: &[(&str, &str)] = if app.completion.is_some() {
+        &[("Tab", "accept"), ("↑↓", "choose"), ("Esc", "dismiss")]
+    } else {
+        &[
+            ("⏎", "send"),
+            ("⇧⏎", "newline"),
+            ("/", "commands"),
+            ("@", "files"),
+            ("Ctrl+P", "palette"),
+            ("?", "help"),
+            ("Ctrl+C", "quit"),
+        ]
+    };
+    let mut spans = Vec::new();
+    for (key, label) in pairs {
+        spans.push(Span::styled(
+            format!(" {key} "),
+            Style::default()
+                .fg(p.accent)
+                .bg(p.surface)
+                .add_modifier(Modifier::BOLD),
+        ));
+        spans.push(Span::styled(
+            format!("{label}  "),
+            Style::default().fg(p.subtle),
+        ));
+    }
+    frame.render_widget(Paragraph::new(Line::from(spans)), area);
+}
+
+fn draw_backdrop(frame: &mut Frame, area: Rect, p: &Palette) {
+    frame.render_widget(Clear, area);
+    frame.render_widget(Block::default().style(Style::default().bg(p.bg)), area);
+}
+
+fn modal_rect(area: Rect, pct_w: u16, pct_h: u16) -> Rect {
+    let w = (area.width.saturating_mul(pct_w) / 100)
+        .min(area.width.saturating_sub(2))
+        .max(24)
+        .min(area.width);
+    let h = (area.height.saturating_mul(pct_h) / 100)
+        .min(area.height.saturating_sub(2))
+        .max(8)
+        .min(area.height);
+    Rect {
+        x: area.x + (area.width.saturating_sub(w)) / 2,
+        y: area.y + (area.height.saturating_sub(h)) / 2,
+        width: w,
+        height: h,
+    }
+}
+
+fn draw_help(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
+    let rect = modal_rect(area, 76, 78);
+    draw_backdrop(frame, area, p);
+    frame.render_widget(Clear, rect);
+    let block = rounded_block(
+        Line::from(vec![
+            Span::styled(
+                " Keybindings ",
+                Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled("· Esc to close", Style::default().fg(p.subtle)),
+        ]),
+        p.border_focus,
+    )
+    .bg(p.bg);
+    let groups: &[(&str, &[(&str, &str)])] = &[
+        (
+            "COMPOSER",
+            &[
+                ("Enter", "send message or slash command"),
+                ("Shift+Enter / Ctrl+J", "insert newline"),
+                ("Tab / ↑↓", "accept or browse autocomplete"),
+                (
+                    "Ctrl+W / Ctrl+U / Ctrl+K",
+                    "delete word / line start / line end",
                 ),
+                ("Alt+← / Alt+→", "move by word"),
+                ("↑ / ↓", "command history (empty input)"),
+            ],
+        ),
+        (
+            "NAVIGATION",
+            &[
+                ("PgUp / PgDn / Wheel", "scroll conversation"),
+                ("Ctrl+B", "toggle todos sidebar"),
+                ("Ctrl+G", "toggle header metrics"),
+                ("Enter / Ctrl+O", "inspect last tool output"),
+            ],
+        ),
+        (
+            "SESSION",
+            &[
+                ("Ctrl+P", "command palette"),
+                ("Ctrl+L", "clear conversation"),
+                ("Ctrl+S", "list saved sessions"),
+                ("Ctrl+T", "cycle theme (dark/light/warm/neon/mono)"),
+                ("Esc", "cancel running turn or clear input"),
+                ("Ctrl+C / Ctrl+D", "quit"),
+            ],
+        ),
+        (
+            "APPROVAL",
+            &[
+                ("y / a / n", "approve once / always / deny"),
+                ("← → Enter", "choose an approval option"),
+            ],
+        ),
+    ];
+    let mut lines = Vec::new();
+    for (title, items) in groups {
+        lines.push(Line::from(Span::styled(
+            format!("  {title}"),
+            Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+        )));
+        for (key, desc) in *items {
+            lines.push(Line::from(vec![
+                Span::raw("    "),
+                Span::styled(
+                    format!("{key:<26}"),
+                    Style::default().fg(p.fg).add_modifier(Modifier::BOLD),
+                ),
+                Span::styled(*desc, Style::default().fg(p.dim)),
             ]));
         }
         lines.push(Line::from(""));
     }
-    if app.busy {
-        let note = if app.note.is_empty() {
-            "working".to_string()
-        } else {
-            app.note.clone()
-        };
+    let inner_h = rect.height.saturating_sub(2) as usize;
+    let max_scroll = lines.len().saturating_sub(inner_h);
+    frame.render_widget(
+        Paragraph::new(lines).block(block).scroll((
+            app.help_scroll.min(max_scroll).min(u16::MAX as usize) as u16,
+            0,
+        )),
+        rect,
+    );
+}
+
+fn draw_palette(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
+    let rect = modal_rect(area, 68, 62);
+    draw_backdrop(frame, area, p);
+    frame.render_widget(Clear, rect);
+    let block = rounded_block(
+        Line::from(Span::styled(
+            " Command Palette ",
+            Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+        )),
+        p.border_focus,
+    )
+    .bg(p.bg);
+    let items = app.palette_items();
+    let mut lines = vec![
+        Line::from(vec![
+            Span::styled(
+                " ❯ ",
+                Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(
+                if app.palette_query.is_empty() {
+                    "Type a command…".to_string()
+                } else {
+                    app.palette_query.clone()
+                },
+                Style::default().fg(if app.palette_query.is_empty() {
+                    p.subtle
+                } else {
+                    p.fg
+                }),
+            ),
+        ]),
+        Line::from(""),
+    ];
+    for (i, item) in items.iter().take(20).enumerate() {
+        let selected = i == app.palette_selected;
+        let name = format!("  /{:<18}", item.name);
+        lines.push(Line::from(vec![
+            Span::styled(
+                fit(&name, 22),
+                Style::default()
+                    .fg(if selected { p.accent } else { p.fg })
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(
+                fit(&item.description, rect.width.saturating_sub(26) as usize),
+                Style::default().fg(if selected { p.fg } else { p.muted }),
+            ),
+        ]));
+    }
+    if items.is_empty() {
         lines.push(Line::from(Span::styled(
-            format!("{} {note}…  Esc to cancel", app.anim.spinner()),
-            Style::default().fg(palette.accent),
+            "  No matching commands.",
+            Style::default().fg(p.muted),
         )));
     }
+    frame.render_widget(Paragraph::new(lines).block(block), rect);
+}
 
-    let total = wrapped_line_count(&lines, area.width);
-    let paragraph = Paragraph::new(lines).wrap(Wrap { trim: false });
-    let visible = area.height as usize;
-    let max_scroll = total.saturating_sub(visible);
-    let offset = max_scroll.saturating_sub(app.scroll.min(max_scroll));
-    frame.render_widget(paragraph.scroll((offset as u16, 0)), area);
+fn draw_tool_detail(
+    frame: &mut Frame,
+    area: Rect,
+    app: &App,
+    index: usize,
+    scroll: usize,
+    p: &Palette,
+) {
+    let Some(entry) = app.entries.get(index) else {
+        return;
+    };
+    let Some(meta) = &entry.tool else {
+        return;
+    };
+    let rect = modal_rect(area, 82, 76);
+    draw_backdrop(frame, area, p);
+    frame.render_widget(Clear, rect);
+    let title = Line::from(vec![
+        Span::styled(
+            format!(" {} ", meta.name),
+            Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(fit(&meta.summary, 48), Style::default().fg(p.muted)),
+    ]);
+    let block = rounded_block(title, p.border_focus).bg(p.bg);
+    let mut lines = vec![
+        Line::from(vec![
+            Span::styled("status ", Style::default().fg(p.subtle)),
+            Span::styled(
+                match meta.status {
+                    ToolStatus::Running => "running",
+                    ToolStatus::Success => "success",
+                    ToolStatus::Error => "failed",
+                },
+                Style::default().fg(match meta.status {
+                    ToolStatus::Running => p.accent,
+                    ToolStatus::Success => p.success,
+                    ToolStatus::Error => p.error,
+                }),
+            ),
+            Span::styled(
+                format!(
+                    "  ·  {}",
+                    meta.duration_ms
+                        .map(|ms| format!("{ms} ms"))
+                        .unwrap_or_else(|| "—".into())
+                ),
+                Style::default().fg(p.subtle),
+            ),
+        ]),
+        Line::from(""),
+    ];
+    if meta.output.is_empty() {
+        lines.push(Line::from(Span::styled(
+            "No output captured.",
+            Style::default().fg(p.muted),
+        )));
+    } else {
+        for l in meta.output.lines() {
+            lines.push(Line::from(Span::styled(
+                l.to_string(),
+                Style::default().fg(if meta.status == ToolStatus::Error {
+                    p.error
+                } else {
+                    p.fg
+                }),
+            )));
+        }
+    }
+    let inner_h = rect.height.saturating_sub(2) as usize;
+    let max_scroll = lines.len().saturating_sub(inner_h);
+    frame.render_widget(
+        Paragraph::new(lines)
+            .wrap(Wrap { trim: false })
+            .block(block)
+            .scroll((scroll.min(max_scroll).min(u16::MAX as usize) as u16, 0)),
+        rect,
+    );
+}
+
+fn draw_approval(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
+    let Some(approval) = &app.approval else {
+        return;
+    };
+    let rect = modal_rect(area, 74, 62);
+    draw_backdrop(frame, area, p);
+    frame.render_widget(Clear, rect);
+    let block = rounded_block(
+        Line::from(vec![
+            Span::styled(
+                " ⚠ ",
+                Style::default().fg(p.warn).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(
+                "Approve tool call",
+                Style::default().fg(p.warn).add_modifier(Modifier::BOLD),
+            ),
+        ]),
+        p.warn,
+    )
+    .bg(p.bg);
+    let mut lines = vec![
+        Line::from(vec![
+            Span::styled("tool  ", Style::default().fg(p.subtle)),
+            Span::styled(
+                approval.tool.clone(),
+                Style::default().fg(p.fg).add_modifier(Modifier::BOLD),
+            ),
+        ]),
+        Line::from(vec![
+            Span::styled("what  ", Style::default().fg(p.subtle)),
+            Span::styled(fit(&approval.summary, 64), Style::default().fg(p.fg)),
+        ]),
+    ];
+    if let Some(reason) = &approval.reason {
+        lines.push(Line::from(vec![
+            Span::styled("why   ", Style::default().fg(p.subtle)),
+            Span::styled(reason.clone(), Style::default().fg(p.warn)),
+        ]));
+    }
+    lines.push(Line::from(""));
+    for l in approval.args_preview.lines().take(10) {
+        lines.push(Line::from(Span::styled(
+            fit(l, rect.width.saturating_sub(4) as usize),
+            Style::default().fg(p.muted),
+        )));
+    }
+    lines.push(Line::from(""));
+    let options = ["[y] Approve once ", "[a] Always allow ", "[n] Deny"];
+    let mut spans = Vec::new();
+    for (i, label) in options.iter().enumerate() {
+        spans.push(Span::styled(
+            (*label).to_string(),
+            Style::default()
+                .fg(if i == app.approval_selected {
+                    p.bg
+                } else {
+                    p.dim
+                })
+                .bg(if i == app.approval_selected {
+                    match i {
+                        0 => p.success,
+                        1 => p.accent,
+                        _ => p.error,
+                    }
+                } else {
+                    p.surface_alt
+                })
+                .add_modifier(Modifier::BOLD),
+        ));
+    }
+    lines.push(Line::from(spans));
+    frame.render_widget(Paragraph::new(lines).block(block), rect);
+}
+
+fn draw_question(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
+    let Some(q) = &app.question else { return };
+    let rect = modal_rect(area, 66, 36);
+    draw_backdrop(frame, area, p);
+    frame.render_widget(Clear, rect);
+    let block = rounded_block(
+        Line::from(Span::styled(
+            " Question ",
+            Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+        )),
+        p.border_focus,
+    )
+    .bg(p.bg);
+    let lines = vec![
+        Line::from(Span::styled(q.question.clone(), Style::default().fg(p.fg))),
+        Line::from(""),
+        Line::from(vec![
+            Span::styled(
+                "❯ ",
+                Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(
+                if app.input.is_empty() {
+                    "Type your answer…".to_string()
+                } else {
+                    app.input.clone()
+                },
+                Style::default().fg(if app.input.is_empty() { p.subtle } else { p.fg }),
+            ),
+        ]),
+        Line::from(""),
+        Line::from(Span::styled(
+            "Enter to send · Esc to skip",
+            Style::default().fg(p.subtle),
+        )),
+    ];
+    frame.render_widget(
+        Paragraph::new(lines)
+            .wrap(Wrap { trim: false })
+            .block(block),
+        rect,
+    );
 }
 
 fn wrapped_line_count(lines: &[Line], width: u16) -> usize {
@@ -165,195 +1210,128 @@ fn wrapped_line_count(lines: &[Line], width: u16) -> usize {
         .sum()
 }
 
-fn draw_todos(frame: &mut Frame, area: Rect, app: &App, palette: &Palette) {
-    let done = app.todos.iter().filter(|t| t.status == "completed").count();
-    let block = Block::bordered()
-        .border_style(Style::default().fg(palette.border))
-        .title(format!(" Todos {done}/{} ", app.todos.len()));
-    let mut lines = Vec::new();
-    for item in &app.todos {
-        let (mark, color) = match item.status.as_str() {
-            "completed" => ("[x]", palette.success),
-            "in_progress" => ("[~]", palette.warn),
-            _ => ("[ ]", palette.dim),
-        };
-        lines.push(Line::from(vec![
-            Span::styled(format!("{mark} "), Style::default().fg(color)),
-            Span::styled(item.content.clone(), Style::default().fg(palette.fg)),
-        ]));
+/// Fit a string to a maximum display width, appending an ellipsis if clipped.
+fn fit(s: &str, max_width: usize) -> String {
+    if max_width == 0 {
+        return String::new();
     }
-    frame.render_widget(
-        Paragraph::new(lines)
-            .wrap(Wrap { trim: false })
-            .block(block),
-        area,
-    );
-}
-
-fn draw_status(frame: &mut Frame, area: Rect, app: &App, palette: &Palette) {
-    let s = &app.status;
-    let mode_color = match s.mode {
-        Mode::Plan => palette.accent,
-        Mode::Ask => palette.warn,
-        Mode::AutoEdit => palette.tool,
-        Mode::FullAuto => palette.error,
-    };
-    let mut spans = vec![
-        Span::styled(
-            format!(" {} ", s.model),
-            Style::default().fg(palette.fg).add_modifier(Modifier::BOLD),
-        ),
-        Span::styled("│ ", Style::default().fg(palette.border)),
-        Span::styled(
-            format!("{} ", s.mode.as_str()),
-            Style::default().fg(mode_color).add_modifier(Modifier::BOLD),
-        ),
-        Span::styled("│ ", Style::default().fg(palette.border)),
-        Span::styled(
-            format!("ctx {}% ", s.context_pct),
-            Style::default().fg(palette.dim),
-        ),
-        Span::styled("│ ", Style::default().fg(palette.border)),
-        Span::styled(
-            format!("tokens {}/{} ", s.input_tokens, s.output_tokens),
-            Style::default().fg(palette.dim),
-        ),
-        Span::styled("│ ", Style::default().fg(palette.border)),
-        Span::styled(
-            format!("${:.4} ", s.cost_usd),
-            Style::default().fg(palette.dim),
-        ),
-    ];
-    if let Some(branch) = &s.branch {
-        spans.push(Span::styled("│ ", Style::default().fg(palette.border)));
-        spans.push(Span::styled(
-            format!("{branch} "),
-            Style::default().fg(palette.tool),
-        ));
-    }
-    if app.busy {
-        spans.push(Span::styled("│ ", Style::default().fg(palette.border)));
-        spans.push(Span::styled(
-            format!("{} working ", app.anim.spinner()),
-            Style::default().fg(palette.accent),
-        ));
-    }
-    frame.render_widget(Paragraph::new(Line::from(spans)), area);
-}
-
-fn draw_input(frame: &mut Frame, area: Rect, app: &App, palette: &Palette) {
-    let title = if app.note.is_empty() {
-        " Message ".to_string()
-    } else {
-        format!(" {} ", app.note)
-    };
-    let block = Block::bordered()
-        .border_style(Style::default().fg(if app.busy {
-            palette.border
-        } else {
-            palette.accent
-        }))
-        .title(title);
-    let chars: Vec<char> = app.input.chars().collect();
-    let cursor = app.cursor.min(chars.len());
-    let mut with_cursor = String::new();
-    for (i, c) in chars.iter().enumerate() {
-        if i == cursor {
-            with_cursor.push('▏');
+    let mut width = 0;
+    let mut out = String::new();
+    for ch in s.chars() {
+        let cw = Span::raw(ch.to_string()).width();
+        if width + cw > max_width.saturating_sub(1) {
+            out.push('…');
+            return out;
         }
-        with_cursor.push(*c);
+        width += cw;
+        out.push(ch);
     }
-    if cursor == chars.len() {
-        with_cursor.push('▏');
-    }
-    frame.render_widget(
-        Paragraph::new(with_cursor)
-            .wrap(Wrap { trim: false })
-            .block(block),
-        area,
-    );
+    out
 }
 
-fn draw_approval(frame: &mut Frame, area: Rect, app: &App, palette: &Palette) {
-    let Some(p) = &app.approval else { return };
-    let popup = centered(area, 72, 60);
-    frame.render_widget(Clear, popup);
-    let block = Block::bordered()
-        .border_style(Style::default().fg(palette.warn))
-        .title(" Approve tool call ");
-    let mut lines = vec![
-        Line::from(vec![
-            Span::styled("tool  ", Style::default().fg(palette.dim)),
-            Span::styled(
-                p.tool.clone(),
-                Style::default().fg(palette.fg).add_modifier(Modifier::BOLD),
-            ),
-        ]),
-        Line::from(vec![
-            Span::styled("what  ", Style::default().fg(palette.dim)),
-            Span::styled(p.summary.clone(), Style::default().fg(palette.fg)),
-        ]),
-    ];
-    if let Some(reason) = &p.reason {
-        lines.push(Line::from(vec![
-            Span::styled("why   ", Style::default().fg(palette.dim)),
-            Span::styled(reason.clone(), Style::default().fg(palette.warn)),
-        ]));
-    }
-    lines.push(Line::from(""));
-    for l in p.args_preview.lines().take(10) {
-        lines.push(Line::from(Span::styled(
-            l.to_string(),
-            Style::default().fg(palette.dim),
-        )));
-    }
-    lines.push(Line::from(""));
-    lines.push(Line::from(vec![
-        Span::styled("[y] approve  ", Style::default().fg(palette.success)),
-        Span::styled("[a] always  ", Style::default().fg(palette.accent)),
-        Span::styled("[n] deny", Style::default().fg(palette.error)),
-    ]));
-    frame.render_widget(
-        Paragraph::new(lines)
-            .wrap(Wrap { trim: false })
-            .block(block),
-        popup,
-    );
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::app::{CommandItem, StatusInfo};
+    use crate::ThemeKind;
+    use ratatui::backend::TestBackend;
+    use ratatui::Terminal;
+    use taskcode_core::agent::AgentEvent;
 
-fn draw_question(frame: &mut Frame, area: Rect, app: &App, palette: &Palette) {
-    let Some(q) = &app.question else { return };
-    let popup = centered(area, 60, 35);
-    frame.render_widget(Clear, popup);
-    let block = Block::bordered()
-        .border_style(Style::default().fg(palette.accent))
-        .title(" Question from the agent ");
-    let lines = vec![
-        Line::from(Span::styled(
-            q.question.clone(),
-            Style::default().fg(palette.fg),
-        )),
-        Line::from(""),
-        Line::from(Span::styled(
-            "Type your answer below and press Enter. Esc skips.",
-            Style::default().fg(palette.dim),
-        )),
-    ];
-    frame.render_widget(
-        Paragraph::new(lines)
-            .wrap(Wrap { trim: false })
-            .block(block),
-        popup,
-    );
-}
+    fn render(setup: impl FnOnce(&mut App)) -> String {
+        let backend = TestBackend::new(100, 30);
+        let mut terminal = Terminal::new(backend).unwrap();
+        let mut app = App::new(ThemeKind::Dark, false, StatusInfo::default());
+        setup(&mut app);
+        terminal.draw(|f| draw(f, &app)).unwrap();
+        let buf = terminal.backend().buffer();
+        (0..buf.area.height)
+            .map(|y| {
+                (0..buf.area.width)
+                    .map(|x| buf[(x, y)].symbol())
+                    .collect::<String>()
+                    .trim_end()
+                    .to_string()
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
 
-fn centered(area: Rect, pct_w: u16, pct_h: u16) -> Rect {
-    let w = (area.width * pct_w / 100).max(24).min(area.width);
-    let h = (area.height * pct_h / 100).max(8).min(area.height);
-    Rect {
-        x: area.x + (area.width.saturating_sub(w)) / 2,
-        y: area.y + (area.height.saturating_sub(h)) / 2,
-        width: w,
-        height: h,
+    #[test]
+    fn renders_welcome_header_and_hints() {
+        let out = render(|_| {});
+        assert!(out.contains("taskcode"));
+        assert!(out.contains("Ask TASK CODE"));
+        assert!(out.contains("Message"));
+        assert!(out.contains("send"));
+    }
+
+    #[test]
+    fn renders_markdown_and_tool_cards() {
+        let out = render(|app| {
+            app.push_entry(EntryKind::User, "Explain **this**");
+            app.on_agent_event(AgentEvent::TextDelta(
+                "# Summary\n\nUse `cargo test` for **checks**.\n\n```rust\nfn main() {}\n```\n"
+                    .into(),
+            ));
+            app.on_agent_event(AgentEvent::ToolStarted {
+                name: "read".into(),
+                summary: "src/main.rs".into(),
+            });
+            app.on_agent_event(AgentEvent::ToolFinished {
+                name: "read".into(),
+                output: "line one\nline two".into(),
+                is_error: false,
+            });
+            app.on_agent_event(AgentEvent::Idle);
+        });
+        assert!(out.contains("Summary"));
+        assert!(out.contains("Use cargo test for checks."));
+        assert!(out.contains("┌─ rust"));
+        assert!(out.contains("read(src/main.rs)"));
+        assert!(out.contains("line one"));
+        assert!(out.contains("✓"));
+    }
+
+    #[test]
+    fn renders_completion_and_palette() {
+        let out = render(|app| {
+            app.set_commands(vec![
+                CommandItem::new("help", "show help", ""),
+                CommandItem::new("model", "switch model", ""),
+            ]);
+            app.set_input("/mo");
+        });
+        assert!(out.contains("Commands"));
+        assert!(out.contains("/model"));
+        assert!(out.contains("switch model"));
+    }
+
+    #[test]
+    fn renders_help_overlay() {
+        let out = render(|app| app.open_help());
+        assert!(out.contains("Keybindings"));
+        assert!(out.contains("COMPOSER"));
+        assert!(out.contains("Ctrl+P"));
+    }
+
+    #[test]
+    fn renders_todos_sidebar() {
+        let out = render(|app| {
+            app.show_todos = true;
+            app.todos = vec![
+                taskcode_tools::TodoItem {
+                    content: "Write tests".into(),
+                    status: "completed".into(),
+                },
+                taskcode_tools::TodoItem {
+                    content: "Polish UI".into(),
+                    status: "in_progress".into(),
+                },
+            ];
+        });
+        assert!(out.contains("Todos"));
+        assert!(out.contains("1/2"));
+        assert!(out.contains("Polish UI"));
     }
 }
