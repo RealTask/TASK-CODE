@@ -1,4 +1,4 @@
-# nfpm configuration for .deb, .rpm and .apk packages.
+# nfpm configuration for .deb and .rpm packages.
 # Used by `make package` and the release workflow:
 #   ARCH=amd64 VERSION=0.2.0 nfpm pkg --config packaging/nfpm.yaml --target dist --packager deb
 

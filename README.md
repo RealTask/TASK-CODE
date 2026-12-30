@@ -71,7 +71,7 @@ docker run --rm -it -e ANTHROPIC_API_KEY -v "$PWD:/workspace" taskcode doctor
 Install scripts verify SHA-256 checksums, add `~/.local/bin` to your `PATH`, and
 install shell completions. On older Linux distributions, pass `--musl` to
 `install.sh` to use the static musl build. Native installers (`.pkg` for macOS,
-`.msi` for Windows) and `.deb`/`.rpm`/`.apk` packages are attached to each
+`.msi` for Windows) and `.deb`/`.rpm` packages are attached to each
 release. See [`docs/INSTALL.md`](docs/INSTALL.md) for all options, package
 managers, manual installs, uninstall and troubleshooting.
 
@@ -477,7 +477,7 @@ Releases are built by `.github/workflows/release.yml` when a `v*` tag is pushed
 
 | Platform | Targets | Archives | Native installers / packages |
 | --- | --- | --- | --- |
-| Linux | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | `.tar.gz` | `.deb`, `.rpm`, `.apk` (glibc) |
+| Linux | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` | `.tar.gz` | `.deb`, `.rpm` (glibc) |
 | macOS | `x86_64-apple-darwin`, `aarch64-apple-darwin` | `.tar.gz` | universal `.pkg` |
 | Windows | `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc` | `.zip` | per-user `.msi` |
 

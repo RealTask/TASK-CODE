@@ -192,14 +192,13 @@ adds that directory to your user `PATH`. No administrator privileges required.
 
 ### Linux
 
-Every release includes `.deb`, `.rpm` and `.apk` packages for glibc builds on
+Every release includes `.deb` and `.rpm` packages for glibc builds on
 x86_64 and arm64 (static musl builds are available as tarballs via
 `install.sh --musl`):
 
 ```bash
 sudo dpkg -i taskcode_0.2.0_amd64.deb
 sudo rpm -i taskcode-0.2.0-1.x86_64.rpm
-sudo apk add --allow-untrusted taskcode-0.2.0-x86_64.apk
 ```
 
 ### Package-manager manifests

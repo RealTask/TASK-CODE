@@ -24,7 +24,7 @@ help:
 	@echo "  make uninstall    Remove the installed binary and completions"
 	@echo "  make completions  Generate shell completions into $(DIST_DIR)/completions"
 	@echo "  make dist         Build a local release archive and SHA256SUMS"
-	@echo "  make package      Build .deb, .rpm and .apk (requires nfpm)"
+	@echo "  make package      Build .deb and .rpm (requires nfpm)"
 	@echo "  make verify-release Verify dist/ against SHA256SUMS"
 	@echo "  make docker       Build the Docker image taskcode:$(VERSION)"
 	@echo "  make clean        Remove build artifacts"
@@ -93,8 +93,6 @@ package: release
 		nfpm pkg --config packaging/nfpm.yaml --target "$(DIST_DIR)" --packager deb
 	@ARCH=$$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/') VERSION="$(VERSION)" \
 		nfpm pkg --config packaging/nfpm.yaml --target "$(DIST_DIR)" --packager rpm
-	@ARCH=$$(uname -m) VERSION="$(VERSION)" \
-		nfpm pkg --config packaging/nfpm.yaml --target "$(DIST_DIR)" --packager apk
 	@echo "Wrote packages to $(DIST_DIR)"
 
 verify-release:

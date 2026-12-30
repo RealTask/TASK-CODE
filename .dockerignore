@@ -7,6 +7,5 @@ dist/
 *.zip
 *.deb
 *.rpm
-*.apk
 *.log
 .DS_Store

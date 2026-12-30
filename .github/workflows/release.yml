@@ -261,7 +261,7 @@ jobs:
           sudo install -m 755 /tmp/nfpm/nfpm /usr/local/bin/nfpm
           nfpm --version
 
-      - name: Build Linux packages (.deb, .rpm, .apk)
+      - name: Build Linux packages (.deb, .rpm)
         shell: bash
         run: |
           set -euo pipefail
@@ -271,12 +271,10 @@ jobs:
           # distributed as tarballs (install.sh --musl) since they share
           # Debian/RPM architecture names with the glibc packages.
           for pair in \
-            x86_64-unknown-linux-gnu:x86_64:amd64 \
-            aarch64-unknown-linux-gnu:aarch64:arm64; do
+            x86_64-unknown-linux-gnu:amd64 \
+            aarch64-unknown-linux-gnu:arm64; do
             target_name="${pair%%:*}"
-            rest="${pair#*:}"
-            apk_arch="${rest%%:*}"
-            pkg_arch="${rest##*:}"
+            pkg_arch="${pair##*:}"
             archive="release/taskcode-v${VERSION}-${target_name}.tar.gz"
             rm -rf /tmp/nfpm-extract && mkdir -p /tmp/nfpm-extract
             tar -xzf "$archive" -C /tmp/nfpm-extract
@@ -284,7 +282,6 @@ jobs:
             chmod 755 dist/taskcode
             ARCH="$pkg_arch" VERSION="$VERSION" nfpm pkg --config packaging/nfpm.yaml --target release --packager deb
             ARCH="$pkg_arch" VERSION="$VERSION" nfpm pkg --config packaging/nfpm.yaml --target release --packager rpm
-            ARCH="$apk_arch" VERSION="$VERSION" nfpm pkg --config packaging/nfpm.yaml --target release --packager apk
           done
           rm -rf dist /tmp/nfpm-extract
           ls -la release
@@ -293,7 +290,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          (cd release && sha256sum *.tar.gz *.zip *.pkg *.msi *.deb *.rpm *.apk | sort -k2 > SHA256SUMS)
+          (cd release && sha256sum *.tar.gz *.zip *.pkg *.msi *.deb *.rpm | sort -k2 > SHA256SUMS)
           cat release/SHA256SUMS
 
       - name: Generate package-manager manifests
@@ -313,11 +310,23 @@ jobs:
         with:
           subject-path: release/*
 
+      - name: Remove legacy APK release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null || true)"
+          for asset in $(printf '%s\n' "$assets" | grep '\.apk$' || true); do
+            gh release delete-asset "$RELEASE_TAG" "$asset" --repo "$GITHUB_REPOSITORY" --yes
+          done
+
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           generate_release_notes: true
+          overwrite: true
           body: |
             ## Install
 
@@ -335,7 +344,7 @@ jobs:
 
             Native installers: `taskcode-${{ env.RELEASE_TAG }}-universal-apple-darwin.pkg` (macOS),
             `taskcode-${{ env.RELEASE_TAG }}-*-pc-windows-msvc.msi` (Windows),
-            `.deb` / `.rpm` / `.apk` (Linux). Package-manager manifests for Homebrew,
+            `.deb` / `.rpm` (Linux). Package-manager manifests for Homebrew,
             Scoop and Winget are attached as `taskcode.rb`, `taskcode.json` and
             `RealTask.Task-Code.yaml`.
 
@@ -347,7 +356,6 @@ jobs:
             release/*.msi
             release/*.deb
             release/*.rpm
-            release/*.apk
             release/SHA256SUMS
             release/taskcode.rb
             release/taskcode.json
