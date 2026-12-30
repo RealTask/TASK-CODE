@@ -1,0 +1,211 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1212 780" width="1212" height="780" role="img" aria-label="TASK CODE terminal UI - conversation">
+<rect x="0.5" y="0.5" width="1211" height="779" rx="10" fill="#0b0d11" stroke="#2a2f38"/>
+<line x1="1" y1="34" x2="1211" y2="34" stroke="#2a2f38"/>
+<circle cx="22" cy="17.0" r="5" fill="#ff5f56"/>
+<circle cx="42" cy="17.0" r="5" fill="#ffbd2e"/>
+<circle cx="62" cy="17.0" r="5" fill="#27c93f"/>
+<text x="606.0" y="22.0" text-anchor="middle" font-family="'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="13" fill="#6c7480">TASK CODE</text>
+<text x="1196" y="22.0" text-anchor="end" font-family="'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="13" fill="#4b525d">118x34</text>
+<g font-family="'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="16" xml:space="preserve">
+<rect x="746" y="50" width="50" height="21" fill="#302d28"/>
+<text x="26" y="66" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">◆</text>
+<text x="46" y="66" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">TASK</text>
+<text x="96" y="66" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">CODE</text>
+<text x="156" y="66" textLength="10" lengthAdjust="spacing" fill="#8d887e">⎇</text>
+<text x="176" y="66" textLength="40" lengthAdjust="spacing" fill="#8d887e">main</text>
+<text x="756" y="66" textLength="30" lengthAdjust="spacing" font-weight="bold" fill="#e5b567">ask</text>
+<text x="806" y="66" textLength="160" lengthAdjust="spacing" fill="#e6e3dc">taskcode-default</text>
+<text x="986" y="66" textLength="80" lengthAdjust="spacing" fill="#d97757">███░░░░░</text>
+<text x="1076" y="66" textLength="30" lengthAdjust="spacing" fill="#8d887e">38%</text>
+<text x="1126" y="66" textLength="70" lengthAdjust="spacing" fill="#a39e94">$0.0842</text>
+<text x="896" y="87" textLength="10" lengthAdjust="spacing" fill="#3d3a35">╭</text>
+<text x="916" y="87" textLength="50" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">Todos</text>
+<text x="976" y="87" textLength="30" lengthAdjust="spacing" fill="#8d887e">1/3</text>
+<text x="1016" y="87" textLength="180" lengthAdjust="spacing" fill="#3d3a35">─────────────────╮</text>
+<rect x="396" y="92" width="100" height="21" fill="#302d28"/>
+<text x="16" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#8ad3b2">❯</text>
+<text x="36" y="108" textLength="30" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">Add</text>
+<text x="76" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">a</text>
+<text x="96" y="108" textLength="80" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">markdown</text>
+<text x="186" y="108" textLength="80" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">renderer</text>
+<text x="276" y="108" textLength="30" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">and</text>
+<text x="316" y="108" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">show</text>
+<text x="366" y="108" textLength="20" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">me</text>
+<text x="396" y="108" textLength="50" lengthAdjust="spacing" font-weight="bold" fill="#f0dcc2">cargo</text>
+<text x="456" y="108" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#f0dcc2">test</text>
+<text x="506" y="108" textLength="60" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">output</text>
+<text x="896" y="108" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="906" y="108" textLength="200" lengthAdjust="spacing" fill="#d97757">[#####.............]</text>
+<text x="1116" y="108" textLength="30" lengthAdjust="spacing" fill="#d97757">33%</text>
+<text x="1186" y="108" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="16" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#8ab4f8">●</text>
+<text x="36" y="129" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">read</text>
+<text x="76" y="129" textLength="220" lengthAdjust="spacing" fill="#8d887e">(crates/tui/src/ui.rs)</text>
+<text x="316" y="129" textLength="10" lengthAdjust="spacing" fill="#73cc95">✓</text>
+<text x="336" y="129" textLength="30" lengthAdjust="spacing" fill="#73cc95">0ms</text>
+<text x="896" y="129" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="129" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="36" y="150" textLength="10" lengthAdjust="spacing" fill="#646059">│</text>
+<text x="56" y="150" textLength="40" lengthAdjust="spacing" fill="#a39e94">line</text>
+<text x="106" y="150" textLength="20" lengthAdjust="spacing" fill="#a39e94">1:</text>
+<text x="136" y="150" textLength="30" lengthAdjust="spacing" fill="#a39e94">pub</text>
+<text x="176" y="150" textLength="20" lengthAdjust="spacing" fill="#a39e94">fn</text>
+<text x="206" y="150" textLength="60" lengthAdjust="spacing" fill="#a39e94">draw()</text>
+<text x="896" y="150" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="906" y="150" textLength="10" lengthAdjust="spacing" fill="#73cc95">✓</text>
+<text x="926" y="150" textLength="30" lengthAdjust="spacing" fill="#8d887e">Add</text>
+<text x="966" y="150" textLength="80" lengthAdjust="spacing" fill="#8d887e">renderer</text>
+<text x="1186" y="150" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="36" y="171" textLength="10" lengthAdjust="spacing" fill="#646059">│</text>
+<text x="56" y="171" textLength="40" lengthAdjust="spacing" fill="#a39e94">line</text>
+<text x="106" y="171" textLength="20" lengthAdjust="spacing" fill="#a39e94">2:</text>
+<text x="136" y="171" textLength="30" lengthAdjust="spacing" fill="#a39e94">let</text>
+<text x="176" y="171" textLength="70" lengthAdjust="spacing" fill="#a39e94">palette</text>
+<text x="256" y="171" textLength="10" lengthAdjust="spacing" fill="#a39e94">=</text>
+<text x="276" y="171" textLength="30" lengthAdjust="spacing" fill="#a39e94">...</text>
+<text x="896" y="171" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="906" y="171" textLength="10" lengthAdjust="spacing" fill="#e5b567">◉</text>
+<text x="926" y="171" textLength="60" lengthAdjust="spacing" fill="#e6e3dc">Verify</text>
+<text x="996" y="171" textLength="50" lengthAdjust="spacing" fill="#e6e3dc">tests</text>
+<text x="1186" y="171" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="16" y="192" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#8ab4f8">●</text>
+<text x="36" y="192" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">bash</text>
+<text x="76" y="192" textLength="60" lengthAdjust="spacing" fill="#8d887e">(cargo</text>
+<text x="146" y="192" textLength="40" lengthAdjust="spacing" fill="#8d887e">test</text>
+<text x="196" y="192" textLength="120" lengthAdjust="spacing" fill="#8d887e">--workspace)</text>
+<text x="336" y="192" textLength="10" lengthAdjust="spacing" fill="#73cc95">✓</text>
+<text x="356" y="192" textLength="30" lengthAdjust="spacing" fill="#73cc95">0ms</text>
+<text x="896" y="192" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="906" y="192" textLength="10" lengthAdjust="spacing" fill="#646059">○</text>
+<text x="926" y="192" textLength="60" lengthAdjust="spacing" fill="#e6e3dc">Update</text>
+<text x="996" y="192" textLength="40" lengthAdjust="spacing" fill="#e6e3dc">docs</text>
+<text x="1186" y="192" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="36" y="213" textLength="10" lengthAdjust="spacing" fill="#646059">│</text>
+<text x="56" y="213" textLength="40" lengthAdjust="spacing" fill="#a39e94">test</text>
+<text x="106" y="213" textLength="70" lengthAdjust="spacing" fill="#a39e94">result:</text>
+<text x="186" y="213" textLength="30" lengthAdjust="spacing" fill="#a39e94">ok.</text>
+<text x="226" y="213" textLength="20" lengthAdjust="spacing" fill="#a39e94">27</text>
+<text x="256" y="213" textLength="70" lengthAdjust="spacing" fill="#a39e94">passed;</text>
+<text x="336" y="213" textLength="10" lengthAdjust="spacing" fill="#a39e94">0</text>
+<text x="356" y="213" textLength="60" lengthAdjust="spacing" fill="#a39e94">failed</text>
+<text x="896" y="213" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="213" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="896" y="234" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="234" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="16" y="255" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">●</text>
+<text x="36" y="255" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#d97757">Done</text>
+<text x="896" y="255" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="255" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="896" y="276" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="276" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<rect x="156" y="281" width="110" height="21" fill="#302d28"/>
+<text x="36" y="297" textLength="110" lengthAdjust="spacing" fill="#e6e3dc">Implemented</text>
+<text x="156" y="297" textLength="110" lengthAdjust="spacing" font-weight="bold" fill="#f0dcc2">markdown.rs</text>
+<text x="276" y="297" textLength="40" lengthAdjust="spacing" fill="#e6e3dc">with</text>
+<text x="326" y="297" textLength="60" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">styled</text>
+<text x="396" y="297" textLength="50" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">spans</text>
+<text x="446" y="297" textLength="10" lengthAdjust="spacing" fill="#e6e3dc">.</text>
+<text x="896" y="297" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="297" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="896" y="318" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="318" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="56" y="339" textLength="20" lengthAdjust="spacing" fill="#646059">┌─</text>
+<text x="86" y="339" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#8d887e">rust</text>
+<text x="896" y="339" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="339" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<rect x="76" y="344" width="110" height="21" fill="#302d28"/>
+<text x="56" y="360" textLength="10" lengthAdjust="spacing" fill="#646059">│</text>
+<text x="76" y="360" textLength="20" lengthAdjust="spacing" font-weight="bold" fill="#d98ac7">fn</text>
+<text x="106" y="360" textLength="60" lengthAdjust="spacing" fill="#f0dcc2">main()</text>
+<text x="176" y="360" textLength="10" lengthAdjust="spacing" fill="#f0dcc2">{</text>
+<text x="896" y="360" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="360" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<rect x="76" y="365" width="220" height="21" fill="#302d28"/>
+<text x="56" y="381" textLength="10" lengthAdjust="spacing" fill="#646059">│</text>
+<text x="116" y="381" textLength="70" lengthAdjust="spacing" font-weight="bold" fill="#d98ac7">println</text>
+<text x="186" y="381" textLength="20" lengthAdjust="spacing" fill="#f0dcc2">!(</text>
+<text x="206" y="381" textLength="70" lengthAdjust="spacing" fill="#a8cf90">&quot;hello&quot;</text>
+<text x="276" y="381" textLength="20" lengthAdjust="spacing" fill="#f0dcc2">);</text>
+<text x="896" y="381" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="381" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<rect x="76" y="386" width="10" height="21" fill="#302d28"/>
+<text x="56" y="402" textLength="10" lengthAdjust="spacing" fill="#646059">│</text>
+<text x="76" y="402" textLength="10" lengthAdjust="spacing" fill="#f0dcc2">}</text>
+<text x="896" y="402" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="402" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="56" y="423" textLength="20" lengthAdjust="spacing" fill="#646059">└─</text>
+<text x="896" y="423" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="423" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="896" y="444" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="444" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="46" y="465" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">•</text>
+<text x="66" y="465" textLength="40" lengthAdjust="spacing" fill="#e6e3dc">Fast</text>
+<text x="116" y="465" textLength="90" lengthAdjust="spacing" fill="#e6e3dc">rendering</text>
+<text x="896" y="465" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="465" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="46" y="486" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">•</text>
+<text x="66" y="486" textLength="50" lengthAdjust="spacing" fill="#e6e3dc">Clean</text>
+<text x="126" y="486" textLength="50" lengthAdjust="spacing" fill="#e6e3dc">diffs</text>
+<text x="896" y="486" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="486" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="896" y="507" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="507" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="896" y="528" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="528" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="896" y="549" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="549" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="896" y="570" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="570" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="896" y="591" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="591" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="896" y="612" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="612" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="896" y="633" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="1186" y="633" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="896" y="654" textLength="300" lengthAdjust="spacing" fill="#3d3a35">╰────────────────────────────╯</text>
+<text x="16" y="675" textLength="10" lengthAdjust="spacing" fill="#d97757">·</text>
+<text x="36" y="675" textLength="10" lengthAdjust="spacing" fill="#646059">↑</text>
+<text x="56" y="675" textLength="50" lengthAdjust="spacing" fill="#646059">18420</text>
+<text x="116" y="675" textLength="10" lengthAdjust="spacing" fill="#646059">↓</text>
+<text x="136" y="675" textLength="40" lengthAdjust="spacing" fill="#646059">3120</text>
+<text x="186" y="675" textLength="10" lengthAdjust="spacing" fill="#646059">·</text>
+<text x="206" y="675" textLength="50" lengthAdjust="spacing" fill="#646059">21.5k</text>
+<text x="266" y="675" textLength="60" lengthAdjust="spacing" fill="#646059">tokens</text>
+<text x="1146" y="675" textLength="40" lengthAdjust="spacing" fill="#646059">dark</text>
+<text x="16" y="696" textLength="10" lengthAdjust="spacing" fill="#d97757">╭</text>
+<text x="36" y="696" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">❯</text>
+<text x="56" y="696" textLength="70" lengthAdjust="spacing" fill="#8d887e">Message</text>
+<text x="126" y="696" textLength="1070" lengthAdjust="spacing" fill="#d97757">──────────────────────────────────────────────────────────────────────────────────────────────────────────╮</text>
+<rect x="366" y="701" width="10" height="21" fill="#d97757"/>
+<text x="16" y="717" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="36" y="717" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">❯</text>
+<text x="56" y="717" textLength="50" lengthAdjust="spacing" fill="#e6e3dc">Looks</text>
+<text x="116" y="717" textLength="60" lengthAdjust="spacing" fill="#e6e3dc">great,</text>
+<text x="186" y="717" textLength="30" lengthAdjust="spacing" fill="#e6e3dc">can</text>
+<text x="226" y="717" textLength="30" lengthAdjust="spacing" fill="#e6e3dc">you</text>
+<text x="266" y="717" textLength="30" lengthAdjust="spacing" fill="#e6e3dc">add</text>
+<text x="306" y="717" textLength="60" lengthAdjust="spacing" fill="#e6e3dc">/help?</text>
+<text x="1186" y="717" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="16" y="738" textLength="1180" lengthAdjust="spacing" fill="#d97757">╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
+<rect x="16" y="743" width="30" height="21" fill="#262420"/>
+<rect x="106" y="743" width="40" height="21" fill="#262420"/>
+<rect x="236" y="743" width="30" height="21" fill="#262420"/>
+<rect x="366" y="743" width="30" height="21" fill="#262420"/>
+<rect x="466" y="743" width="80" height="21" fill="#262420"/>
+<rect x="636" y="743" width="30" height="21" fill="#262420"/>
+<rect x="726" y="743" width="80" height="21" fill="#262420"/>
+<text x="26" y="759" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">⏎</text>
+<text x="46" y="759" textLength="40" lengthAdjust="spacing" fill="#646059">send</text>
+<text x="116" y="759" textLength="20" lengthAdjust="spacing" font-weight="bold" fill="#d97757">⇧⏎</text>
+<text x="146" y="759" textLength="70" lengthAdjust="spacing" fill="#646059">newline</text>
+<text x="246" y="759" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">/</text>
+<text x="266" y="759" textLength="80" lengthAdjust="spacing" fill="#646059">commands</text>
+<text x="376" y="759" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">@</text>
+<text x="396" y="759" textLength="50" lengthAdjust="spacing" fill="#646059">files</text>
+<text x="476" y="759" textLength="60" lengthAdjust="spacing" font-weight="bold" fill="#d97757">Ctrl+P</text>
+<text x="546" y="759" textLength="70" lengthAdjust="spacing" fill="#646059">palette</text>
+<text x="646" y="759" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">?</text>
+<text x="666" y="759" textLength="40" lengthAdjust="spacing" fill="#646059">help</text>
+<text x="736" y="759" textLength="60" lengthAdjust="spacing" font-weight="bold" fill="#d97757">Ctrl+C</text>
+<text x="806" y="759" textLength="40" lengthAdjust="spacing" fill="#646059">quit</text>
+</g></svg>

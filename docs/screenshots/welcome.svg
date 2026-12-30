@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1212 780" width="1212" height="780" role="img" aria-label="TASK CODE terminal UI - welcome">
+<rect x="0.5" y="0.5" width="1211" height="779" rx="10" fill="#0b0d11" stroke="#2a2f38"/>
+<line x1="1" y1="34" x2="1211" y2="34" stroke="#2a2f38"/>
+<circle cx="22" cy="17.0" r="5" fill="#ff5f56"/>
+<circle cx="42" cy="17.0" r="5" fill="#ffbd2e"/>
+<circle cx="62" cy="17.0" r="5" fill="#27c93f"/>
+<text x="606.0" y="22.0" text-anchor="middle" font-family="'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="13" fill="#6c7480">TASK CODE</text>
+<text x="1196" y="22.0" text-anchor="end" font-family="'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="13" fill="#4b525d">118x34</text>
+<g font-family="'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="16" xml:space="preserve">
+<rect x="746" y="50" width="50" height="21" fill="#302d28"/>
+<text x="26" y="66" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">◆</text>
+<text x="46" y="66" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">TASK</text>
+<text x="96" y="66" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">CODE</text>
+<text x="156" y="66" textLength="10" lengthAdjust="spacing" fill="#8d887e">⎇</text>
+<text x="176" y="66" textLength="40" lengthAdjust="spacing" fill="#8d887e">main</text>
+<text x="756" y="66" textLength="30" lengthAdjust="spacing" font-weight="bold" fill="#e5b567">ask</text>
+<text x="806" y="66" textLength="160" lengthAdjust="spacing" fill="#e6e3dc">taskcode-default</text>
+<text x="986" y="66" textLength="80" lengthAdjust="spacing" fill="#d97757">███░░░░░</text>
+<text x="1076" y="66" textLength="30" lengthAdjust="spacing" fill="#8d887e">38%</text>
+<text x="1126" y="66" textLength="70" lengthAdjust="spacing" fill="#a39e94">$0.0842</text>
+<text x="16" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">╔</text>
+<text x="26" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#da7c58">╦</text>
+<text x="36" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#db815a">╗</text>
+<text x="46" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#dc865b">╔</text>
+<text x="56" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#dd8b5c">═</text>
+<text x="66" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#de905d">╗</text>
+<text x="76" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#df955f">╔</text>
+<text x="86" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e09a60">═</text>
+<text x="96" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e19f61">╗</text>
+<text x="106" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e2a463">╦</text>
+<text x="116" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e3a964">╔</text>
+<text x="126" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e4ae65">═</text>
+<text x="156" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#dab970">╔</text>
+<text x="166" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d3bb76">═</text>
+<text x="176" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#ccbd7c">╗</text>
+<text x="186" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#c4c082">╔</text>
+<text x="196" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#bdc288">═</text>
+<text x="206" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#b6c58e">╗</text>
+<text x="216" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#aec794">╔</text>
+<text x="226" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#a7c99a">╦</text>
+<text x="236" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#a0cca0">╗</text>
+<text x="246" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#99cea6">╔</text>
+<text x="256" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#91d1ac">═</text>
+<text x="266" y="87" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#8ad3b2">╗</text>
+<text x="26" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#da7c58">║</text>
+<text x="46" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#dc865b">╠</text>
+<text x="56" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#dd8b5c">═</text>
+<text x="66" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#de905d">╣</text>
+<text x="76" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#df955f">╚</text>
+<text x="86" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e09a60">═</text>
+<text x="96" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e19f61">╗</text>
+<text x="106" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e2a463">╠</text>
+<text x="116" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e3a964">╩</text>
+<text x="126" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e4ae65">╗</text>
+<text x="156" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#dab970">║</text>
+<text x="186" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#c4c082">║</text>
+<text x="206" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#b6c58e">║</text>
+<text x="226" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#a7c99a">║</text>
+<text x="236" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#a0cca0">║</text>
+<text x="246" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#99cea6">║</text>
+<text x="256" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#91d1ac">╣</text>
+<text x="26" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#da7c58">╩</text>
+<text x="46" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#dc865b">╩</text>
+<text x="66" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#de905d">╩</text>
+<text x="76" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#df955f">╚</text>
+<text x="86" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e09a60">═</text>
+<text x="96" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e19f61">╝</text>
+<text x="106" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e2a463">╩</text>
+<text x="126" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e4ae65">╩</text>
+<text x="156" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#dab970">╚</text>
+<text x="166" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d3bb76">═</text>
+<text x="176" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#ccbd7c">╝</text>
+<text x="186" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#c4c082">╚</text>
+<text x="196" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#bdc288">═</text>
+<text x="206" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#b6c58e">╝</text>
+<text x="216" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#aec794">═</text>
+<text x="226" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#a7c99a">╩</text>
+<text x="236" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#a0cca0">╝</text>
+<text x="246" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#99cea6">╚</text>
+<text x="256" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#91d1ac">═</text>
+<text x="266" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#8ad3b2">╝</text>
+<text x="36" y="171" textLength="30" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">Ask</text>
+<text x="76" y="171" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">TASK</text>
+<text x="126" y="171" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">CODE</text>
+<text x="176" y="171" textLength="20" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">to</text>
+<text x="206" y="171" textLength="60" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">build,</text>
+<text x="276" y="171" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">fix,</text>
+<text x="326" y="171" textLength="60" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">review</text>
+<text x="396" y="171" textLength="20" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">or</text>
+<text x="426" y="171" textLength="70" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">explain</text>
+<text x="506" y="171" textLength="50" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">code.</text>
+<text x="36" y="192" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">❯</text>
+<text x="56" y="192" textLength="40" lengthAdjust="spacing" fill="#a39e94">Type</text>
+<text x="106" y="192" textLength="50" lengthAdjust="spacing" fill="#d97757">/help</text>
+<text x="166" y="192" textLength="30" lengthAdjust="spacing" fill="#a39e94">for</text>
+<text x="206" y="192" textLength="90" lengthAdjust="spacing" fill="#a39e94">commands,</text>
+<text x="306" y="192" textLength="10" lengthAdjust="spacing" fill="#d97757">@</text>
+<text x="326" y="192" textLength="20" lengthAdjust="spacing" fill="#a39e94">to</text>
+<text x="356" y="192" textLength="90" lengthAdjust="spacing" fill="#a39e94">reference</text>
+<text x="456" y="192" textLength="60" lengthAdjust="spacing" fill="#a39e94">files,</text>
+<text x="526" y="192" textLength="60" lengthAdjust="spacing" fill="#d97757">Ctrl+P</text>
+<text x="596" y="192" textLength="30" lengthAdjust="spacing" fill="#a39e94">for</text>
+<text x="636" y="192" textLength="30" lengthAdjust="spacing" fill="#a39e94">the</text>
+<text x="676" y="192" textLength="70" lengthAdjust="spacing" fill="#a39e94">command</text>
+<text x="756" y="192" textLength="80" lengthAdjust="spacing" fill="#a39e94">palette.</text>
+<text x="36" y="234" textLength="40" lengthAdjust="spacing" fill="#646059">(\/)</text>
+<text x="86" y="234" textLength="50" lengthAdjust="spacing" fill="#646059">(o_o)</text>
+<text x="146" y="234" textLength="40" lengthAdjust="spacing" fill="#646059">(\/)</text>
+<text x="206" y="234" textLength="50" lengthAdjust="spacing" fill="#646059">Ready</text>
+<text x="266" y="234" textLength="10" lengthAdjust="spacing" fill="#646059">·</text>
+<text x="286" y="234" textLength="160" lengthAdjust="spacing" fill="#646059">taskcode-default</text>
+<text x="16" y="675" textLength="10" lengthAdjust="spacing" fill="#d97757">·</text>
+<text x="36" y="675" textLength="10" lengthAdjust="spacing" fill="#646059">↑</text>
+<text x="56" y="675" textLength="50" lengthAdjust="spacing" fill="#646059">18420</text>
+<text x="116" y="675" textLength="10" lengthAdjust="spacing" fill="#646059">↓</text>
+<text x="136" y="675" textLength="40" lengthAdjust="spacing" fill="#646059">3120</text>
+<text x="186" y="675" textLength="10" lengthAdjust="spacing" fill="#646059">·</text>
+<text x="206" y="675" textLength="50" lengthAdjust="spacing" fill="#646059">21.5k</text>
+<text x="266" y="675" textLength="60" lengthAdjust="spacing" fill="#646059">tokens</text>
+<text x="1146" y="675" textLength="40" lengthAdjust="spacing" fill="#646059">dark</text>
+<text x="16" y="696" textLength="10" lengthAdjust="spacing" fill="#d97757">╭</text>
+<text x="36" y="696" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">❯</text>
+<text x="56" y="696" textLength="70" lengthAdjust="spacing" fill="#8d887e">Message</text>
+<text x="126" y="696" textLength="1070" lengthAdjust="spacing" fill="#d97757">──────────────────────────────────────────────────────────────────────────────────────────────────────────╮</text>
+<text x="16" y="717" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="46" y="717" textLength="30" lengthAdjust="spacing" fill="#646059">Ask</text>
+<text x="86" y="717" textLength="90" lengthAdjust="spacing" fill="#646059">anything,</text>
+<text x="186" y="717" textLength="10" lengthAdjust="spacing" fill="#646059">/</text>
+<text x="206" y="717" textLength="30" lengthAdjust="spacing" fill="#646059">for</text>
+<text x="246" y="717" textLength="90" lengthAdjust="spacing" fill="#646059">commands,</text>
+<text x="346" y="717" textLength="10" lengthAdjust="spacing" fill="#646059">@</text>
+<text x="366" y="717" textLength="20" lengthAdjust="spacing" fill="#646059">to</text>
+<text x="396" y="717" textLength="60" lengthAdjust="spacing" fill="#646059">attach</text>
+<text x="466" y="717" textLength="10" lengthAdjust="spacing" fill="#646059">a</text>
+<text x="486" y="717" textLength="50" lengthAdjust="spacing" fill="#646059">file…</text>
+<text x="1186" y="717" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="16" y="738" textLength="1180" lengthAdjust="spacing" fill="#d97757">╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
+<rect x="16" y="743" width="30" height="21" fill="#262420"/>
+<rect x="106" y="743" width="40" height="21" fill="#262420"/>
+<rect x="236" y="743" width="30" height="21" fill="#262420"/>
+<rect x="366" y="743" width="30" height="21" fill="#262420"/>
+<rect x="466" y="743" width="80" height="21" fill="#262420"/>
+<rect x="636" y="743" width="30" height="21" fill="#262420"/>
+<rect x="726" y="743" width="80" height="21" fill="#262420"/>
+<text x="26" y="759" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">⏎</text>
+<text x="46" y="759" textLength="40" lengthAdjust="spacing" fill="#646059">send</text>
+<text x="116" y="759" textLength="20" lengthAdjust="spacing" font-weight="bold" fill="#d97757">⇧⏎</text>
+<text x="146" y="759" textLength="70" lengthAdjust="spacing" fill="#646059">newline</text>
+<text x="246" y="759" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">/</text>
+<text x="266" y="759" textLength="80" lengthAdjust="spacing" fill="#646059">commands</text>
+<text x="376" y="759" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">@</text>
+<text x="396" y="759" textLength="50" lengthAdjust="spacing" fill="#646059">files</text>
+<text x="476" y="759" textLength="60" lengthAdjust="spacing" font-weight="bold" fill="#d97757">Ctrl+P</text>
+<text x="546" y="759" textLength="70" lengthAdjust="spacing" fill="#646059">palette</text>
+<text x="646" y="759" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">?</text>
+<text x="666" y="759" textLength="40" lengthAdjust="spacing" fill="#646059">help</text>
+<text x="736" y="759" textLength="60" lengthAdjust="spacing" font-weight="bold" fill="#d97757">Ctrl+C</text>
+<text x="806" y="759" textLength="40" lengthAdjust="spacing" fill="#646059">quit</text>
+</g></svg>

@@ -16,6 +16,18 @@
 - Headless mode with JSON events for scripting and CI
 - Installer scripts with checksum verification, shell completions and self-update
 
+## Preview
+
+![TASK CODE interactive terminal UI](docs/screenshots/conversation.svg)
+
+| Welcome | Approval |
+| --- | --- |
+| ![Welcome screen](docs/screenshots/welcome.svg) | ![Approval prompt](docs/screenshots/approval.svg) |
+
+| Help | Neon theme |
+| --- | --- |
+| ![Help overlay](docs/screenshots/help.svg) | ![Neon theme](docs/screenshots/neon.svg) |
+
 ---
 
 ## Install
@@ -92,7 +104,7 @@ See [`config.example.toml`](config.example.toml) for every option.
 ```toml
 [provider]
 kind = "anthropic"            # see the provider table below
-model = "claude-sonnet-4-5"   # never hardcoded in the binary
+model = "taskcode-default"   # neutral alias; resolves to the provider's default model
 # base_url = "https://api.openai.com/v1"
 # api_key_env = "ANTHROPIC_API_KEY"
 max_tokens = 8192

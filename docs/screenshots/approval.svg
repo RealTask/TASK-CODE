@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1212 780" width="1212" height="780" role="img" aria-label="TASK CODE terminal UI - approval">
+<rect x="0.5" y="0.5" width="1211" height="779" rx="10" fill="#0b0d11" stroke="#2a2f38"/>
+<line x1="1" y1="34" x2="1211" y2="34" stroke="#2a2f38"/>
+<circle cx="22" cy="17.0" r="5" fill="#ff5f56"/>
+<circle cx="42" cy="17.0" r="5" fill="#ffbd2e"/>
+<circle cx="62" cy="17.0" r="5" fill="#27c93f"/>
+<text x="606.0" y="22.0" text-anchor="middle" font-family="'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="13" fill="#6c7480">TASK CODE</text>
+<text x="1196" y="22.0" text-anchor="end" font-family="'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="13" fill="#4b525d">118x34</text>
+<g font-family="'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="16" xml:space="preserve">
+<rect x="16" y="50" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="71" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="92" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="113" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="134" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="155" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="176" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="192" textLength="10" lengthAdjust="spacing" fill="#e5b567">╭</text>
+<text x="186" y="192" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e5b567">⚠</text>
+<text x="206" y="192" textLength="70" lengthAdjust="spacing" font-weight="bold" fill="#e5b567">Approve</text>
+<text x="286" y="192" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e5b567">tool</text>
+<text x="336" y="192" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e5b567">call</text>
+<text x="376" y="192" textLength="660" lengthAdjust="spacing" fill="#e5b567">─────────────────────────────────────────────────────────────────╮</text>
+<rect x="16" y="197" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="213" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="176" y="213" textLength="40" lengthAdjust="spacing" fill="#646059">tool</text>
+<text x="236" y="213" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">bash</text>
+<text x="1026" y="213" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="218" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="234" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="176" y="234" textLength="40" lengthAdjust="spacing" fill="#646059">what</text>
+<text x="236" y="234" textLength="50" lengthAdjust="spacing" fill="#e6e3dc">cargo</text>
+<text x="296" y="234" textLength="30" lengthAdjust="spacing" fill="#e6e3dc">fmt</text>
+<text x="336" y="234" textLength="50" lengthAdjust="spacing" fill="#e6e3dc">--all</text>
+<text x="1026" y="234" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="239" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="255" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="176" y="255" textLength="30" lengthAdjust="spacing" fill="#646059">why</text>
+<text x="236" y="255" textLength="100" lengthAdjust="spacing" fill="#e5b567">Formatting</text>
+<text x="346" y="255" textLength="60" lengthAdjust="spacing" fill="#e5b567">source</text>
+<text x="416" y="255" textLength="50" lengthAdjust="spacing" fill="#e5b567">files</text>
+<text x="1026" y="255" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="260" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="276" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="1026" y="276" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="281" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="297" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="176" y="297" textLength="10" lengthAdjust="spacing" fill="#8d887e">{</text>
+<text x="1026" y="297" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="302" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="318" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="196" y="318" textLength="100" lengthAdjust="spacing" fill="#8d887e">&quot;command&quot;:</text>
+<text x="306" y="318" textLength="60" lengthAdjust="spacing" fill="#8d887e">&quot;cargo</text>
+<text x="376" y="318" textLength="30" lengthAdjust="spacing" fill="#8d887e">fmt</text>
+<text x="416" y="318" textLength="70" lengthAdjust="spacing" fill="#8d887e">--all&quot;,</text>
+<text x="1026" y="318" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="323" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="339" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="196" y="339" textLength="130" lengthAdjust="spacing" fill="#8d887e">&quot;timeout_ms&quot;:</text>
+<text x="336" y="339" textLength="60" lengthAdjust="spacing" fill="#8d887e">120000</text>
+<text x="1026" y="339" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="344" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="360" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="176" y="360" textLength="10" lengthAdjust="spacing" fill="#8d887e">}</text>
+<text x="1026" y="360" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="365" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="381" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="1026" y="381" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="386" width="160" height="21" fill="#1c1b19"/>
+<rect x="176" y="386" width="170" height="21" fill="#73cc95"/>
+<rect x="346" y="386" width="250" height="21" fill="#302d28"/>
+<rect x="596" y="386" width="600" height="21" fill="#1c1b19"/>
+<text x="166" y="402" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="176" y="402" textLength="30" lengthAdjust="spacing" font-weight="bold" fill="#1c1b19">[y]</text>
+<text x="216" y="402" textLength="70" lengthAdjust="spacing" font-weight="bold" fill="#1c1b19">Approve</text>
+<text x="296" y="402" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#1c1b19">once</text>
+<text x="346" y="402" textLength="30" lengthAdjust="spacing" font-weight="bold" fill="#a39e94">[a]</text>
+<text x="386" y="402" textLength="60" lengthAdjust="spacing" font-weight="bold" fill="#a39e94">Always</text>
+<text x="456" y="402" textLength="50" lengthAdjust="spacing" font-weight="bold" fill="#a39e94">allow</text>
+<text x="516" y="402" textLength="30" lengthAdjust="spacing" font-weight="bold" fill="#a39e94">[n]</text>
+<text x="556" y="402" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#a39e94">Deny</text>
+<text x="1026" y="402" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="407" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="423" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="1026" y="423" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="428" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="444" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="1026" y="444" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="449" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="465" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="1026" y="465" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="470" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="486" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="1026" y="486" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="491" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="507" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="1026" y="507" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="512" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="528" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="1026" y="528" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="533" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="549" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="1026" y="549" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="554" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="570" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="1026" y="570" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="575" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="591" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<text x="1026" y="591" textLength="10" lengthAdjust="spacing" fill="#e5b567">│</text>
+<rect x="16" y="596" width="1180" height="21" fill="#1c1b19"/>
+<text x="166" y="612" textLength="870" lengthAdjust="spacing" fill="#e5b567">╰─────────────────────────────────────────────────────────────────────────────────────╯</text>
+<rect x="16" y="617" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="638" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="659" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="680" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="701" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="722" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="743" width="1180" height="21" fill="#1c1b19"/>
+</g></svg>
