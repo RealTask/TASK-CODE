@@ -1,6 +1,6 @@
 use crate::budget::{Budget, LimitExceeded};
 use crate::commands::CommandRegistry;
-use crate::config::Config;
+use crate::config::{resolve_api_key, Config, ProviderSection};
 use crate::context::{render_transcript, should_compact, total_tokens};
 use crate::extra_tools::{LoadSkillTool, MemoryTool, SpawnSubagentTool};
 use crate::hooks::{HookEvent, Hooks};
@@ -374,6 +374,35 @@ impl Agent {
         self.config.provider.model = model.to_string();
         self.provider = provider;
         self.session.meta.model = model.to_string();
+        Ok(())
+    }
+
+    /// Switch provider (and model/endpoint/key) at runtime, rebuilding the
+    /// provider client. `api_key` overrides env/credentials for this session,
+    /// which is used when a key was just entered in the provider menu.
+    pub fn set_provider_section(
+        &mut self,
+        section: ProviderSection,
+        api_key: Option<String>,
+    ) -> Result<(), AgentError> {
+        let env_name = section.api_key_env_name();
+        let key = api_key
+            .filter(|k| !k.trim().is_empty())
+            .or_else(|| resolve_api_key(&section.kind, &env_name));
+        let provider_cfg = ProviderConfig {
+            kind: section.kind.clone(),
+            model: section.model.clone(),
+            base_url: section.base_url.clone(),
+            api_key: key,
+        };
+        let provider = build_provider(&provider_cfg)?;
+        self.config.provider = section;
+        self.provider = provider;
+        self.session.meta.model = self.provider.model().to_string();
+        self.emit(AgentEvent::Status {
+            model: self.provider.model().to_string(),
+            mode: self.mode(),
+        });
         Ok(())
     }
 

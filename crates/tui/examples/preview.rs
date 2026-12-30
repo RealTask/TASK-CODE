@@ -2,7 +2,7 @@ use ratatui::backend::TestBackend;
 use ratatui::Terminal;
 use taskcode_core::agent::AgentEvent;
 use taskcode_safety::Mode;
-use taskcode_tui::{draw, App, CommandItem, EntryKind, StatusInfo, ThemeKind};
+use taskcode_tui::{draw, App, CommandItem, EntryKind, ProviderEntry, StatusInfo, ThemeKind};
 
 fn render(app: &App, w: u16, h: u16) -> String {
     let mut terminal = Terminal::new(TestBackend::new(w, h)).unwrap();
@@ -108,4 +108,89 @@ fn main() {
     app.open_help();
     println!("=== HELP ===");
     println!("{}", render(&app, 100, 28));
+
+    // Provider manager: list and custom OpenAI-compatible setup form.
+    app.close_overlay();
+    app.open_provider_manager(vec![
+        ProviderEntry {
+            kind: "anthropic".into(),
+            label: "Anthropic (Claude)".into(),
+            description: "Claude models through the native Anthropic Messages API.".into(),
+            base_url: "https://api.anthropic.com".into(),
+            model: "taskcode-default".into(),
+            default_model: "claude-sonnet-4-5".into(),
+            api_key_env: "ANTHROPIC_API_KEY".into(),
+            key_source: "env".into(),
+            active: false,
+            custom: false,
+            requires_key: true,
+            api_style: "anthropic".into(),
+            context_tokens: 200_000,
+            input_cost_per_mtok: 3.0,
+            output_cost_per_mtok: 15.0,
+        },
+        ProviderEntry {
+            kind: "openai".into(),
+            label: "OpenAI".into(),
+            description: "GPT models and any OpenAI-compatible endpoint.".into(),
+            base_url: "https://api.openai.com/v1".into(),
+            model: "gpt-4o".into(),
+            default_model: "gpt-4o".into(),
+            api_key_env: "OPENAI_API_KEY".into(),
+            key_source: "saved".into(),
+            active: true,
+            custom: false,
+            requires_key: true,
+            api_style: "openai".into(),
+            context_tokens: 128_000,
+            input_cost_per_mtok: 2.5,
+            output_cost_per_mtok: 10.0,
+        },
+        ProviderEntry {
+            kind: "deepseek".into(),
+            label: "DeepSeek".into(),
+            description: "DeepSeek chat and reasoner models.".into(),
+            base_url: "https://api.deepseek.com/v1".into(),
+            model: "deepseek-chat".into(),
+            default_model: "deepseek-chat".into(),
+            api_key_env: "DEEPSEEK_API_KEY".into(),
+            key_source: "".into(),
+            active: false,
+            custom: false,
+            requires_key: true,
+            api_style: "openai".into(),
+            context_tokens: 64_000,
+            input_cost_per_mtok: 0.27,
+            output_cost_per_mtok: 1.1,
+        },
+        ProviderEntry {
+            kind: "my-vllm".into(),
+            label: "my-vllm".into(),
+            description: "Custom OpenAI-compatible endpoint.".into(),
+            base_url: "http://localhost:8000/v1".into(),
+            model: "qwen2.5-coder".into(),
+            default_model: "gpt-4o".into(),
+            api_key_env: "LOCAL_VLLM_KEY".into(),
+            key_source: "saved".into(),
+            active: false,
+            custom: true,
+            requires_key: false,
+            api_style: "openai".into(),
+            context_tokens: 32_768,
+            input_cost_per_mtok: 0.0,
+            output_cost_per_mtok: 0.0,
+        },
+    ]);
+    println!("=== PROVIDER ===");
+    println!("{}", render(&app, 110, 30));
+    app.provider_ui.open_add_custom();
+    if let Some(form) = &mut app.provider_ui.form {
+        form.fields[0] = "my-vllm".into();
+        form.fields[1] = "http://localhost:8000/v1".into();
+        form.fields[2] = "qwen2.5-coder".into();
+        form.fields[3] = "sk-local-secret".into();
+        form.set_focus(1);
+    }
+    println!("=== PROVIDER FORM ===");
+    println!("{}", render(&app, 110, 30));
 }

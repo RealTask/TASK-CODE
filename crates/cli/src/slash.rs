@@ -1,5 +1,6 @@
 use serde_json::json;
 use taskcode_core::agent::Agent;
+use taskcode_core::config::{resolve_api_key, save_api_key, save_provider, ConfigScope};
 use taskcode_core::loops::{parse_loop_command, LoopCommand};
 use taskcode_core::session::Session;
 use taskcode_safety::Mode;
@@ -8,6 +9,11 @@ use taskcode_safety::Mode;
 /// completion popup and command palette.
 pub const BUILTIN_COMMANDS: &[(&str, &str, &str)] = &[
     ("help", "show all commands and shortcuts", ""),
+    (
+        "provider",
+        "manage providers, keys and OpenAI-compatible endpoints",
+        "[list|use|add|test]",
+    ),
     ("model", "show or switch the model", "[name]"),
     (
         "mode",
@@ -64,6 +70,11 @@ pub fn command_items(agent: &Agent) -> Vec<taskcode_tui::CommandItem> {
 pub const HELP: &str = "\
 Commands:
   /help                 show this help
+  /provider             open the provider menu (list, add, test, switch)
+  /provider use <name>  switch provider
+  /provider add <name> <base-url> <model> [api-key]
+                        add an OpenAI-compatible provider and activate it
+  /provider test [name] test connectivity for a provider
   /model [name]         show or switch the model
   /mode [name]          show or set the mode (plan, ask, auto-edit, full-auto)
   /plan                 switch to read-only plan mode
@@ -173,6 +184,123 @@ fn sessions_list(agent: &Agent) -> String {
         .join("\n")
 }
 
+async fn provider_command(agent: &mut Agent, rest: &str) -> String {
+    let parts: Vec<&str> = rest.split_whitespace().collect();
+    match parts.first().copied() {
+        None | Some("list") => crate::provider::list_text(&agent.config),
+        Some("use") => {
+            let Some(name) = parts.get(1).copied() else {
+                return "usage: /provider use <name> [model]".into();
+            };
+            let target = name.trim().to_ascii_lowercase();
+            let canonical = taskcode_llm::preset(&target)
+                .map(|p| p.kind.to_string())
+                .unwrap_or_else(|| target.clone());
+            let mut section = if let Some(profile) = agent.config.providers.get(&canonical) {
+                profile.clone()
+            } else if taskcode_llm::preset(&canonical).is_some() {
+                if agent.config.provider.kind.eq_ignore_ascii_case(&canonical) {
+                    agent.config.provider.clone()
+                } else {
+                    crate::provider::default_section(&canonical)
+                }
+            } else if agent.config.provider.kind.eq_ignore_ascii_case(&target) {
+                agent.config.provider.clone()
+            } else {
+                return format!(
+                    "unknown provider `{name}` (use /provider add {name} <base-url> <model>)"
+                );
+            };
+            if let Some(model) = parts.get(2).copied() {
+                section.model = model.to_string();
+            }
+            if let Err(e) = agent.set_provider_section(section.clone(), None) {
+                return format!("error: {e}");
+            }
+            match save_provider(&agent.root, &section, true, ConfigScope::User) {
+                Ok(path) => format!(
+                    "provider: {}\nsaved to {}",
+                    crate::provider::section_summary(&section),
+                    path.display()
+                ),
+                Err(e) => format!("provider activated, but could not save config: {e}"),
+            }
+        }
+        Some("add") => {
+            let Some(name) = parts.get(1).copied() else {
+                return "usage: /provider add <name> <base-url> <model> [api-key]".into();
+            };
+            let Some(base_url) = parts.get(2).copied() else {
+                return "usage: /provider add <name> <base-url> <model> [api-key]".into();
+            };
+            let name = match crate::provider::validate_provider_name(name) {
+                Ok(name) => name,
+                Err(e) => return format!("error: {e}"),
+            };
+            if !(base_url.starts_with("http://") || base_url.starts_with("https://")) {
+                return "error: base URL must start with http:// or https://".into();
+            }
+            let model = parts.get(3).copied().unwrap_or("taskcode-default");
+            let api_key = parts.get(4).map(|key| key.to_string());
+            let mut section = crate::provider::default_section(&name);
+            section.base_url = Some(base_url.to_string());
+            section.model = model.to_string();
+            section.api_key_env = None;
+            if let Some(key) = &api_key {
+                if let Err(e) = save_api_key(&name, key) {
+                    return format!("error: {e}");
+                }
+            }
+            if let Err(e) = agent.set_provider_section(section.clone(), api_key.clone()) {
+                return format!("error: {e}");
+            }
+            agent.config.providers.insert(name.clone(), section.clone());
+            match save_provider(&agent.root, &section, true, ConfigScope::User) {
+                Ok(path) => format!(
+                    "provider: {}\nsaved to {}",
+                    crate::provider::section_summary(&section),
+                    path.display()
+                ),
+                Err(e) => format!("provider activated, but could not save config: {e}"),
+            }
+        }
+        Some("test") => {
+            let target = parts
+                .get(1)
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| agent.config.provider.kind.clone());
+            let canonical = taskcode_llm::preset(&target)
+                .map(|p| p.kind.to_string())
+                .unwrap_or_else(|| target.to_ascii_lowercase());
+            let section = if agent.config.provider.kind.eq_ignore_ascii_case(&target)
+                || agent.config.provider.kind.eq_ignore_ascii_case(&canonical)
+            {
+                agent.config.provider.clone()
+            } else if let Some(profile) = agent.config.providers.get(&canonical) {
+                profile.clone()
+            } else if taskcode_llm::preset(&canonical).is_some() {
+                crate::provider::default_section(&canonical)
+            } else {
+                return format!("unknown provider `{target}`");
+            };
+            let env_name = section.api_key_env_name();
+            let cfg = taskcode_llm::ProviderConfig {
+                kind: section.kind.clone(),
+                model: section.model.clone(),
+                base_url: section.base_url.clone(),
+                api_key: resolve_api_key(&section.kind, &env_name),
+            };
+            match taskcode_llm::test_connection(&cfg).await {
+                Ok(message) => format!("{}: {message}", section.kind),
+                Err(e) => format!("{}: connection failed — {e}", section.kind),
+            }
+        }
+        Some(other) => format!(
+            "unknown /provider subcommand `{other}` (use list, use <name>, add <name> <base-url> <model> [api-key], test [name])"
+        ),
+    }
+}
+
 /// Handle a slash command. Returns the outcome, or `None` if `input` is not a command.
 pub async fn dispatch(agent: &mut Agent, input: &str) -> Option<SlashOutcome> {
     let trimmed = input.trim();
@@ -185,6 +313,7 @@ pub async fn dispatch(agent: &mut Agent, input: &str) -> Option<SlashOutcome> {
     };
     let outcome = match cmd {
         "/help" => SlashOutcome::message(HELP),
+        "/provider" => SlashOutcome::message(provider_command(agent, rest).await),
         "/model" => {
             if rest.is_empty() {
                 SlashOutcome::message(format!(
@@ -356,6 +485,40 @@ mod tests {
         }
         match dispatch(&mut agent, "/nope").await.unwrap() {
             SlashOutcome::Message(message) => assert!(message.contains("unknown command")),
+            other => panic!("unexpected outcome: {other:?}"),
+        }
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[tokio::test]
+    async fn provider_command_lists_and_tests_mock() {
+        let root = temp_project("provider");
+        let mut cfg = Config::default();
+        cfg.provider.kind = "mock".into();
+        cfg.provider.model = "mock-model".into();
+        let provider = Arc::new(MockProvider::new("mock-model"));
+        let mut agent = Agent::with_provider(cfg, &root, provider).unwrap();
+
+        match dispatch(&mut agent, "/provider").await.unwrap() {
+            SlashOutcome::Message(message) => {
+                assert!(message.contains("active: mock"));
+                assert!(message.contains("anthropic"));
+                assert!(message.contains("OpenAI-compatible"));
+            }
+            other => panic!("unexpected outcome: {other:?}"),
+        }
+        match dispatch(&mut agent, "/provider test").await.unwrap() {
+            SlashOutcome::Message(message) => {
+                assert!(message.contains("mock provider is ready"), "got: {message}")
+            }
+            other => panic!("unexpected outcome: {other:?}"),
+        }
+        match dispatch(&mut agent, "/provider add").await.unwrap() {
+            SlashOutcome::Message(message) => assert!(message.contains("usage")),
+            other => panic!("unexpected outcome: {other:?}"),
+        }
+        match dispatch(&mut agent, "/provider bogus").await.unwrap() {
+            SlashOutcome::Message(message) => assert!(message.contains("unknown /provider")),
             other => panic!("unexpected outcome: {other:?}"),
         }
         let _ = fs::remove_dir_all(&root);

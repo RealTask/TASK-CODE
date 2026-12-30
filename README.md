@@ -28,6 +28,10 @@
 | --- | --- |
 | ![Help overlay](docs/screenshots/help.svg) | ![Neon theme](docs/screenshots/neon.svg) |
 
+| Provider Manager | Add OpenAI-compatible provider |
+| --- | --- |
+| ![Provider Manager](docs/screenshots/provider.svg) | ![Add provider form](docs/screenshots/provider-form.svg) |
+
 ---
 
 ## Install
@@ -150,9 +154,58 @@ Anthropic uses SSE streaming and prompt caching on the system prompt. OpenAI
 and OpenAI-compatible providers stream chat completions with tool calls.
 Ollama uses its OpenAI-compatible endpoint.
 
+#### Provider Manager (in-TUI)
+
+Run `/provider` in the TUI to open the provider manager. It lists every
+built-in preset and saved custom profile with key status, and lets you:
+
+- switch the active provider or model (`Enter` on a row),
+- add any OpenAI-compatible endpoint (`a`): name, base URL, model, API key,
+  API key env var, context window and optional costs,
+- test connectivity (`t` in the list, `Ctrl+T` in the form) — the probe lists
+  models from `GET /v1/models` and reports the result inline,
+- save and activate immediately (`Ctrl+S`); the profile is written to
+  `~/.taskcode/config.toml` under `[providers.<name>]` and the key (if typed)
+  to `~/.taskcode/credentials.toml`.
+
+If no provider is configured yet, the TUI still opens with a placeholder
+provider and tells you to run `/provider`, so you can configure everything
+without editing files.
+
+The same manager is available from the shell:
+
+```bash
+taskcode provider list
+taskcode provider add local-vllm --base-url http://localhost:8000/v1 \
+  --model qwen2.5-coder --api-key sk-local
+taskcode provider use openai --model gpt-4o-mini
+taskcode provider test --kind local-vllm
+```
+
+In-TUI slash forms: `/provider`, `/provider use <name> [model]`,
+`/provider add <name> <base-url> <model> [api-key]`, `/provider test [name]`.
+
+Saved profiles live in the same `config.toml`:
+
+```toml
+[provider]
+kind = "local-vllm"
+model = "qwen2.5-coder"
+
+[providers.local-vllm]
+kind = "local-vllm"                     # also sets the profile name
+base_url = "http://localhost:8000/v1"
+model = "qwen2.5-coder"
+api_key_env = "LOCAL_VLLM_KEY"
+context_tokens = 32768
+input_cost_per_mtok = 0.0
+output_cost_per_mtok = 0.0
+```
+
 API keys are read from the environment variable named by `api_key_env` first,
 then from `~/.taskcode/credentials.toml` (mode `0600`). Save a key there with
-your own editor:
+your own editor, or let `/provider` / `taskcode provider add --api-key` write
+it for you:
 
 ```toml
 # ~/.taskcode/credentials.toml
@@ -228,6 +281,7 @@ The terminal UI is built around a fast, low-noise workflow:
 | --- | --- |
 | `/help` | command list |
 | `/model [name]` | show or switch model |
+| `/provider` | provider manager: list, switch, add OpenAI-compatible, test |
 | `/mode [plan\|ask\|auto-edit\|full-auto]` | show or set mode |
 | `/plan` | read-only plan mode |
 | `/clear` | clear the conversation |
@@ -284,6 +338,10 @@ Commands:
   sessions show <id>       show a session transcript
   sessions delete <id>     delete a saved session
   completions <shell>      print bash/zsh/fish/powershell/elvish completions
+  provider list            list built-in presets and saved custom providers
+  provider use <name>      activate a provider (--model, --base-url, --api-key)
+  provider add <name>      add an OpenAI-compatible provider (--base-url ...)
+  provider test [--kind]   probe connectivity and list available models
   update [--check]         check for or install a newer release
 ```
 

@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1212 780" width="1212" height="780" role="img" aria-label="TASK CODE terminal UI - provider-form">
+<rect x="0.5" y="0.5" width="1211" height="779" rx="10" fill="#0b0d11" stroke="#2a2f38"/>
+<line x1="1" y1="34" x2="1211" y2="34" stroke="#2a2f38"/>
+<circle cx="22" cy="17.0" r="5" fill="#ff5f56"/>
+<circle cx="42" cy="17.0" r="5" fill="#ffbd2e"/>
+<circle cx="62" cy="17.0" r="5" fill="#27c93f"/>
+<text x="606.0" y="22.0" text-anchor="middle" font-family="'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="13" fill="#6c7480">TASK CODE</text>
+<text x="1196" y="22.0" text-anchor="end" font-family="'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="13" fill="#4b525d">118x34</text>
+<g font-family="'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="16" xml:space="preserve">
+<rect x="16" y="50" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="71" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="92" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="108" textLength="10" lengthAdjust="spacing" fill="#d97757">╭</text>
+<text x="96" y="108" textLength="30" lengthAdjust="spacing" font-weight="bold" fill="#d97757">Add</text>
+<text x="136" y="108" textLength="170" lengthAdjust="spacing" font-weight="bold" fill="#d97757">OpenAI-compatible</text>
+<text x="316" y="108" textLength="80" lengthAdjust="spacing" font-weight="bold" fill="#d97757">provider</text>
+<text x="406" y="108" textLength="10" lengthAdjust="spacing" fill="#646059">·</text>
+<text x="426" y="108" textLength="30" lengthAdjust="spacing" fill="#646059">Esc</text>
+<text x="466" y="108" textLength="40" lengthAdjust="spacing" fill="#646059">back</text>
+<text x="506" y="108" textLength="630" lengthAdjust="spacing" fill="#d97757">──────────────────────────────────────────────────────────────╮</text>
+<rect x="16" y="113" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="129" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="106" y="129" textLength="40" lengthAdjust="spacing" fill="#a39e94">Name</text>
+<text x="266" y="129" textLength="70" lengthAdjust="spacing" fill="#e6e3dc">my-vllm</text>
+<text x="1126" y="129" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="134" width="70" height="21" fill="#1c1b19"/>
+<rect x="86" y="134" width="430" height="21" fill="#302d28"/>
+<rect x="516" y="134" width="680" height="21" fill="#1c1b19"/>
+<text x="76" y="150" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="106" y="150" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#d97757">Base</text>
+<text x="156" y="150" textLength="30" lengthAdjust="spacing" font-weight="bold" fill="#d97757">URL</text>
+<text x="266" y="150" textLength="240" lengthAdjust="spacing" fill="#e6e3dc">http://localhost:8000/v1</text>
+<text x="506" y="150" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">▏</text>
+<text x="1126" y="150" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="155" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="171" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="106" y="171" textLength="50" lengthAdjust="spacing" fill="#a39e94">Model</text>
+<text x="266" y="171" textLength="130" lengthAdjust="spacing" fill="#e6e3dc">qwen2.5-coder</text>
+<text x="1126" y="171" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="176" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="192" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="106" y="192" textLength="30" lengthAdjust="spacing" fill="#a39e94">API</text>
+<text x="146" y="192" textLength="30" lengthAdjust="spacing" fill="#a39e94">key</text>
+<text x="266" y="192" textLength="120" lengthAdjust="spacing" fill="#e6e3dc">••••••••••••</text>
+<text x="406" y="192" textLength="40" lengthAdjust="spacing" fill="#e6e3dc">(new</text>
+<text x="456" y="192" textLength="40" lengthAdjust="spacing" fill="#e6e3dc">key)</text>
+<text x="1126" y="192" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="197" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="213" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="106" y="213" textLength="30" lengthAdjust="spacing" fill="#a39e94">API</text>
+<text x="146" y="213" textLength="30" lengthAdjust="spacing" fill="#a39e94">key</text>
+<text x="186" y="213" textLength="30" lengthAdjust="spacing" fill="#a39e94">env</text>
+<text x="266" y="213" textLength="160" lengthAdjust="spacing" fill="#e6e3dc">TASKCODE_API_KEY</text>
+<text x="1126" y="213" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="218" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="234" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="106" y="234" textLength="70" lengthAdjust="spacing" fill="#a39e94">Context</text>
+<text x="186" y="234" textLength="60" lengthAdjust="spacing" fill="#a39e94">tokens</text>
+<text x="266" y="234" textLength="60" lengthAdjust="spacing" fill="#e6e3dc">128000</text>
+<text x="1126" y="234" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="239" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="255" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="106" y="255" textLength="50" lengthAdjust="spacing" fill="#a39e94">Input</text>
+<text x="166" y="255" textLength="60" lengthAdjust="spacing" fill="#a39e94">$/MTok</text>
+<text x="266" y="255" textLength="10" lengthAdjust="spacing" fill="#e6e3dc">0</text>
+<text x="1126" y="255" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="260" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="276" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="106" y="276" textLength="60" lengthAdjust="spacing" fill="#a39e94">Output</text>
+<text x="176" y="276" textLength="60" lengthAdjust="spacing" fill="#a39e94">$/MTok</text>
+<text x="266" y="276" textLength="10" lengthAdjust="spacing" fill="#e6e3dc">0</text>
+<text x="1126" y="276" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="281" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="297" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="297" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="302" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="318" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="96" y="318" textLength="50" lengthAdjust="spacing" fill="#646059">Saved</text>
+<text x="156" y="318" textLength="20" lengthAdjust="spacing" fill="#646059">to</text>
+<text x="186" y="318" textLength="230" lengthAdjust="spacing" fill="#646059">~/.taskcode/config.toml</text>
+<text x="426" y="318" textLength="30" lengthAdjust="spacing" fill="#646059">and</text>
+<text x="466" y="318" textLength="90" lengthAdjust="spacing" fill="#646059">activated</text>
+<text x="566" y="318" textLength="120" lengthAdjust="spacing" fill="#646059">immediately.</text>
+<text x="1126" y="318" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="323" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="339" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="339" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="344" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="360" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="360" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="365" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="381" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="381" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="386" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="402" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="402" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="407" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="423" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="423" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="428" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="444" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="444" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="449" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="465" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="465" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="470" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="486" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="486" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="491" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="507" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="507" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="512" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="528" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="528" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="533" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="549" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="549" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="554" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="570" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="570" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="575" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="591" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="591" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="596" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="612" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="612" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="617" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="633" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="633" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="638" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="654" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="654" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="659" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="675" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="96" y="675" textLength="60" lengthAdjust="spacing" fill="#646059">Tab/↑↓</text>
+<text x="166" y="675" textLength="50" lengthAdjust="spacing" fill="#646059">field</text>
+<text x="226" y="675" textLength="10" lengthAdjust="spacing" fill="#646059">·</text>
+<text x="246" y="675" textLength="60" lengthAdjust="spacing" fill="#646059">Ctrl+S</text>
+<text x="316" y="675" textLength="40" lengthAdjust="spacing" fill="#646059">save</text>
+<text x="366" y="675" textLength="10" lengthAdjust="spacing" fill="#646059">&amp;</text>
+<text x="386" y="675" textLength="80" lengthAdjust="spacing" fill="#646059">activate</text>
+<text x="476" y="675" textLength="10" lengthAdjust="spacing" fill="#646059">·</text>
+<text x="496" y="675" textLength="60" lengthAdjust="spacing" fill="#646059">Ctrl+T</text>
+<text x="566" y="675" textLength="40" lengthAdjust="spacing" fill="#646059">test</text>
+<text x="616" y="675" textLength="10" lengthAdjust="spacing" fill="#646059">·</text>
+<text x="636" y="675" textLength="30" lengthAdjust="spacing" fill="#646059">Esc</text>
+<text x="676" y="675" textLength="40" lengthAdjust="spacing" fill="#646059">back</text>
+<text x="1126" y="675" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="680" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="696" textLength="1060" lengthAdjust="spacing" fill="#d97757">╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
+<rect x="16" y="701" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="722" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="743" width="1180" height="21" fill="#1c1b19"/>
+</g></svg>

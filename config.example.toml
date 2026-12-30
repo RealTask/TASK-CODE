@@ -15,6 +15,17 @@ input_cost_per_mtok = 3.0
 output_cost_per_mtok = 15.0
 # temperature = 0.2
 
+# Saved provider profiles, managed by `/provider` in the TUI or
+# `taskcode provider add|use`. Any profile can be activated by name.
+# [providers.local-vllm]
+# kind = "local-vllm"                       # profile name (also the provider kind)
+# base_url = "http://localhost:8000/v1"     # OpenAI-compatible endpoint
+# model = "qwen2.5-coder"
+# api_key_env = "LOCAL_VLLM_KEY"            # optional for local servers
+# context_tokens = 32768
+# input_cost_per_mtok = 0.0
+# output_cost_per_mtok = 0.0
+
 [agent]
 max_turns = 30
 max_tokens = 2000000          # cumulative tokens per prompt

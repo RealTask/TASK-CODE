@@ -1,0 +1,209 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1212 780" width="1212" height="780" role="img" aria-label="TASK CODE terminal UI - provider">
+<rect x="0.5" y="0.5" width="1211" height="779" rx="10" fill="#0b0d11" stroke="#2a2f38"/>
+<line x1="1" y1="34" x2="1211" y2="34" stroke="#2a2f38"/>
+<circle cx="22" cy="17.0" r="5" fill="#ff5f56"/>
+<circle cx="42" cy="17.0" r="5" fill="#ffbd2e"/>
+<circle cx="62" cy="17.0" r="5" fill="#27c93f"/>
+<text x="606.0" y="22.0" text-anchor="middle" font-family="'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="13" fill="#6c7480">TASK CODE</text>
+<text x="1196" y="22.0" text-anchor="end" font-family="'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="13" fill="#4b525d">118x34</text>
+<g font-family="'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="16" xml:space="preserve">
+<rect x="16" y="50" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="71" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="92" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="108" textLength="10" lengthAdjust="spacing" fill="#d97757">╭</text>
+<text x="96" y="108" textLength="80" lengthAdjust="spacing" font-weight="bold" fill="#d97757">Provider</text>
+<text x="186" y="108" textLength="70" lengthAdjust="spacing" font-weight="bold" fill="#d97757">Manager</text>
+<text x="266" y="108" textLength="10" lengthAdjust="spacing" fill="#646059">·</text>
+<text x="286" y="108" textLength="30" lengthAdjust="spacing" fill="#646059">Esc</text>
+<text x="326" y="108" textLength="20" lengthAdjust="spacing" fill="#646059">to</text>
+<text x="356" y="108" textLength="50" lengthAdjust="spacing" fill="#646059">close</text>
+<text x="406" y="108" textLength="730" lengthAdjust="spacing" fill="#d97757">────────────────────────────────────────────────────────────────────────╮</text>
+<rect x="16" y="113" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="129" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="96" y="129" textLength="60" lengthAdjust="spacing" fill="#646059">Active</text>
+<text x="176" y="129" textLength="60" lengthAdjust="spacing" font-weight="bold" fill="#d97757">OpenAI</text>
+<text x="246" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">·</text>
+<text x="266" y="129" textLength="60" lengthAdjust="spacing" font-weight="bold" fill="#d97757">gpt-4o</text>
+<text x="356" y="129" textLength="10" lengthAdjust="spacing" fill="#646059">4</text>
+<text x="376" y="129" textLength="110" lengthAdjust="spacing" fill="#646059">provider(s)</text>
+<text x="496" y="129" textLength="90" lengthAdjust="spacing" fill="#646059">available</text>
+<text x="1126" y="129" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="134" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="150" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="150" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="155" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="171" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="116" y="171" textLength="90" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">Anthropic</text>
+<text x="216" y="171" textLength="80" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">(Claude)</text>
+<text x="306" y="171" textLength="30" lengthAdjust="spacing" fill="#73cc95">key</text>
+<text x="346" y="171" textLength="10" lengthAdjust="spacing" fill="#73cc95">✓</text>
+<text x="566" y="171" textLength="60" lengthAdjust="spacing" font-weight="bold" fill="#d97757">OpenAI</text>
+<text x="1126" y="171" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="176" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="192" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="136" y="192" textLength="160" lengthAdjust="spacing" fill="#8d887e">taskcode-default</text>
+<text x="306" y="192" textLength="10" lengthAdjust="spacing" fill="#8d887e">·</text>
+<text x="326" y="192" textLength="210" lengthAdjust="spacing" fill="#8d887e">https://api.anthropi…</text>
+<text x="566" y="192" textLength="30" lengthAdjust="spacing" fill="#a39e94">GPT</text>
+<text x="606" y="192" textLength="60" lengthAdjust="spacing" fill="#a39e94">models</text>
+<text x="676" y="192" textLength="30" lengthAdjust="spacing" fill="#a39e94">and</text>
+<text x="716" y="192" textLength="30" lengthAdjust="spacing" fill="#a39e94">any</text>
+<text x="756" y="192" textLength="170" lengthAdjust="spacing" fill="#a39e94">OpenAI-compatible</text>
+<text x="936" y="192" textLength="90" lengthAdjust="spacing" fill="#a39e94">endpoint.</text>
+<text x="1126" y="192" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="197" width="70" height="21" fill="#1c1b19"/>
+<rect x="86" y="197" width="150" height="21" fill="#302d28"/>
+<rect x="236" y="197" width="960" height="21" fill="#1c1b19"/>
+<text x="76" y="213" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="96" y="213" textLength="10" lengthAdjust="spacing" fill="#d97757">◆</text>
+<text x="116" y="213" textLength="60" lengthAdjust="spacing" font-weight="bold" fill="#d97757">OpenAI</text>
+<text x="186" y="213" textLength="30" lengthAdjust="spacing" fill="#73cc95">key</text>
+<text x="226" y="213" textLength="10" lengthAdjust="spacing" fill="#73cc95">✓</text>
+<text x="1126" y="213" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="218" width="70" height="21" fill="#1c1b19"/>
+<rect x="86" y="218" width="390" height="21" fill="#302d28"/>
+<rect x="476" y="218" width="720" height="21" fill="#1c1b19"/>
+<text x="76" y="234" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="136" y="234" textLength="60" lengthAdjust="spacing" fill="#e6e3dc">gpt-4o</text>
+<text x="206" y="234" textLength="10" lengthAdjust="spacing" fill="#e6e3dc">·</text>
+<text x="226" y="234" textLength="250" lengthAdjust="spacing" fill="#e6e3dc">https://api.openai.com/v1</text>
+<text x="576" y="234" textLength="60" lengthAdjust="spacing" fill="#646059">Status</text>
+<text x="696" y="234" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#73cc95">●</text>
+<text x="716" y="234" textLength="60" lengthAdjust="spacing" font-weight="bold" fill="#73cc95">active</text>
+<text x="1126" y="234" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="239" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="255" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="116" y="255" textLength="80" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">DeepSeek</text>
+<text x="206" y="255" textLength="30" lengthAdjust="spacing" fill="#e5b567">key</text>
+<text x="246" y="255" textLength="10" lengthAdjust="spacing" fill="#e5b567">—</text>
+<text x="576" y="255" textLength="30" lengthAdjust="spacing" fill="#646059">API</text>
+<text x="616" y="255" textLength="50" lengthAdjust="spacing" fill="#646059">style</text>
+<text x="696" y="255" textLength="60" lengthAdjust="spacing" fill="#e6e3dc">openai</text>
+<text x="1126" y="255" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="260" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="276" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="136" y="276" textLength="130" lengthAdjust="spacing" fill="#8d887e">deepseek-chat</text>
+<text x="276" y="276" textLength="10" lengthAdjust="spacing" fill="#8d887e">·</text>
+<text x="296" y="276" textLength="240" lengthAdjust="spacing" fill="#8d887e">https://api.deepseek.co…</text>
+<text x="576" y="276" textLength="40" lengthAdjust="spacing" fill="#646059">Base</text>
+<text x="626" y="276" textLength="30" lengthAdjust="spacing" fill="#646059">URL</text>
+<text x="696" y="276" textLength="250" lengthAdjust="spacing" fill="#86c5f5">https://api.openai.com/v1</text>
+<text x="1126" y="276" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="281" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="297" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="116" y="297" textLength="70" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">my-vllm</text>
+<text x="196" y="297" textLength="30" lengthAdjust="spacing" fill="#73cc95">key</text>
+<text x="236" y="297" textLength="10" lengthAdjust="spacing" fill="#73cc95">✓</text>
+<text x="576" y="297" textLength="50" lengthAdjust="spacing" fill="#646059">Model</text>
+<text x="696" y="297" textLength="60" lengthAdjust="spacing" fill="#e6e3dc">gpt-4o</text>
+<text x="1126" y="297" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="302" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="318" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="136" y="318" textLength="130" lengthAdjust="spacing" fill="#8d887e">qwen2.5-coder</text>
+<text x="276" y="318" textLength="10" lengthAdjust="spacing" fill="#8d887e">·</text>
+<text x="296" y="318" textLength="240" lengthAdjust="spacing" fill="#8d887e">http://localhost:8000/v…</text>
+<text x="576" y="318" textLength="30" lengthAdjust="spacing" fill="#646059">API</text>
+<text x="616" y="318" textLength="30" lengthAdjust="spacing" fill="#646059">key</text>
+<text x="656" y="318" textLength="30" lengthAdjust="spacing" fill="#646059">env</text>
+<text x="696" y="318" textLength="140" lengthAdjust="spacing" fill="#e6e3dc">OPENAI_API_KEY</text>
+<text x="1126" y="318" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="323" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="339" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="116" y="339" textLength="10" lengthAdjust="spacing" fill="#d97757">+</text>
+<text x="136" y="339" textLength="30" lengthAdjust="spacing" fill="#d97757">Add</text>
+<text x="176" y="339" textLength="170" lengthAdjust="spacing" fill="#d97757">OpenAI-compatible</text>
+<text x="356" y="339" textLength="90" lengthAdjust="spacing" fill="#d97757">provider…</text>
+<text x="576" y="339" textLength="30" lengthAdjust="spacing" fill="#646059">API</text>
+<text x="616" y="339" textLength="30" lengthAdjust="spacing" fill="#646059">key</text>
+<text x="696" y="339" textLength="50" lengthAdjust="spacing" fill="#73cc95">saved</text>
+<text x="756" y="339" textLength="20" lengthAdjust="spacing" fill="#73cc95">in</text>
+<text x="786" y="339" textLength="160" lengthAdjust="spacing" fill="#73cc95">credentials.toml</text>
+<text x="1126" y="339" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="344" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="360" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="576" y="360" textLength="70" lengthAdjust="spacing" fill="#646059">Context</text>
+<text x="696" y="360" textLength="60" lengthAdjust="spacing" fill="#e6e3dc">128000</text>
+<text x="766" y="360" textLength="60" lengthAdjust="spacing" fill="#e6e3dc">tokens</text>
+<text x="1126" y="360" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="365" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="381" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="576" y="381" textLength="40" lengthAdjust="spacing" fill="#646059">Cost</text>
+<text x="696" y="381" textLength="40" lengthAdjust="spacing" fill="#8d887e">$2.5</text>
+<text x="746" y="381" textLength="20" lengthAdjust="spacing" fill="#8d887e">in</text>
+<text x="776" y="381" textLength="10" lengthAdjust="spacing" fill="#8d887e">/</text>
+<text x="796" y="381" textLength="30" lengthAdjust="spacing" fill="#8d887e">$10</text>
+<text x="836" y="381" textLength="30" lengthAdjust="spacing" fill="#8d887e">out</text>
+<text x="876" y="381" textLength="30" lengthAdjust="spacing" fill="#8d887e">per</text>
+<text x="916" y="381" textLength="40" lengthAdjust="spacing" fill="#8d887e">MTok</text>
+<text x="1126" y="381" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="386" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="402" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="402" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="407" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="423" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="576" y="423" textLength="50" lengthAdjust="spacing" fill="#646059">Enter</text>
+<text x="636" y="423" textLength="20" lengthAdjust="spacing" fill="#646059">to</text>
+<text x="666" y="423" textLength="90" lengthAdjust="spacing" fill="#646059">configure</text>
+<text x="766" y="423" textLength="10" lengthAdjust="spacing" fill="#646059">·</text>
+<text x="786" y="423" textLength="10" lengthAdjust="spacing" fill="#646059">t</text>
+<text x="806" y="423" textLength="20" lengthAdjust="spacing" fill="#646059">to</text>
+<text x="836" y="423" textLength="40" lengthAdjust="spacing" fill="#646059">test</text>
+<text x="1126" y="423" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="428" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="444" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="444" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="449" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="465" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="465" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="470" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="486" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="486" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="491" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="507" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="507" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="512" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="528" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="528" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="533" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="549" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="549" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="554" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="570" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="570" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="575" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="591" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="591" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="596" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="612" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="612" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="617" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="633" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="633" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="638" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="654" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="1126" y="654" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="659" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="675" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<text x="96" y="675" textLength="20" lengthAdjust="spacing" fill="#646059">↑↓</text>
+<text x="126" y="675" textLength="60" lengthAdjust="spacing" fill="#646059">select</text>
+<text x="196" y="675" textLength="10" lengthAdjust="spacing" fill="#646059">·</text>
+<text x="216" y="675" textLength="10" lengthAdjust="spacing" fill="#646059">⏎</text>
+<text x="236" y="675" textLength="90" lengthAdjust="spacing" fill="#646059">configure</text>
+<text x="336" y="675" textLength="10" lengthAdjust="spacing" fill="#646059">·</text>
+<text x="356" y="675" textLength="10" lengthAdjust="spacing" fill="#646059">a</text>
+<text x="376" y="675" textLength="30" lengthAdjust="spacing" fill="#646059">add</text>
+<text x="416" y="675" textLength="170" lengthAdjust="spacing" fill="#646059">OpenAI-compatible</text>
+<text x="596" y="675" textLength="10" lengthAdjust="spacing" fill="#646059">·</text>
+<text x="616" y="675" textLength="10" lengthAdjust="spacing" fill="#646059">t</text>
+<text x="636" y="675" textLength="40" lengthAdjust="spacing" fill="#646059">test</text>
+<text x="686" y="675" textLength="100" lengthAdjust="spacing" fill="#646059">connection</text>
+<text x="796" y="675" textLength="10" lengthAdjust="spacing" fill="#646059">·</text>
+<text x="816" y="675" textLength="30" lengthAdjust="spacing" fill="#646059">Esc</text>
+<text x="856" y="675" textLength="50" lengthAdjust="spacing" fill="#646059">close</text>
+<text x="1126" y="675" textLength="10" lengthAdjust="spacing" fill="#d97757">│</text>
+<rect x="16" y="680" width="1180" height="21" fill="#1c1b19"/>
+<text x="76" y="696" textLength="1060" lengthAdjust="spacing" fill="#d97757">╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
+<rect x="16" y="701" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="722" width="1180" height="21" fill="#1c1b19"/>
+<rect x="16" y="743" width="1180" height="21" fill="#1c1b19"/>
+</g></svg>

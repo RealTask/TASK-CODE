@@ -24,6 +24,14 @@ All notable changes to TASK CODE are documented here. The format follows
 - Layered, profile-driven system prompts (`standard`, `architect`, `fast`,
   `secure`) with stack detection, verification hints, sandbox awareness and
   prompt-injection boundary (`--prompt-profile` / `TASKCODE_PROMPT_PROFILE`).
+- Provider Manager: `/provider` in the TUI opens a full-screen manager to
+  list built-in presets and saved custom profiles, switch provider/model,
+  add any OpenAI-compatible endpoint, test connectivity (model discovery) and
+  save keys securely; also available as `taskcode provider list|use|add|test`.
+- Saved `[providers.<name>]` profiles in `config.toml` with per-profile base
+  URL, model, key env, context window and costs; the TUI now starts with a
+  placeholder provider when nothing is configured so `/provider` can be used
+  on first run.
 
 ### Changed
 

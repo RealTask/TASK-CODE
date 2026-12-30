@@ -1,6 +1,7 @@
 //! Keyboard mapping, overlays and inline completion interaction.
 
 use crate::app::{App, CompletionKind, EntryKind, Overlay};
+use crate::provider::{ProviderFormData, ProviderScreen, ProviderTestState};
 use crate::theme::ThemeKind;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use taskcode_core::agent::ApprovalDecision;
@@ -13,7 +14,7 @@ pub enum Event {
     Agent(taskcode_core::agent::AgentEvent),
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq)]
 pub enum UiAction {
     None,
     /// Submit a plain prompt to the agent.
@@ -23,6 +24,10 @@ pub enum UiAction {
     Cancel,
     Quit,
     ThemeChanged(ThemeKind),
+    /// Persist and activate the provider form.
+    ProviderSave(ProviderFormData),
+    /// Probe the provider endpoint described by the form.
+    ProviderTest(ProviderFormData),
 }
 
 /// Map a key press to app state changes and an optional high-level action.
@@ -283,6 +288,7 @@ fn map_overlay_key(app: &mut App, code: KeyCode, ctrl: bool, shift: bool) -> UiA
             }
             _ => {}
         },
+        Overlay::Provider => return map_provider_key(app, code, ctrl, shift),
         Overlay::ToolDetail { index, scroll } => match code {
             KeyCode::Esc | KeyCode::Enter | KeyCode::Char('q') => app.close_overlay(),
             KeyCode::Up => {
@@ -312,6 +318,96 @@ fn map_overlay_key(app: &mut App, code: KeyCode, ctrl: bool, shift: bool) -> UiA
             _ => {}
         },
         Overlay::None => {}
+    }
+    let _ = shift;
+    UiAction::None
+}
+
+fn map_provider_key(app: &mut App, code: KeyCode, ctrl: bool, shift: bool) -> UiAction {
+    match app.provider_ui.screen {
+        ProviderScreen::List => match code {
+            KeyCode::Esc => app.close_overlay(),
+            KeyCode::Char('q') if !ctrl => app.close_overlay(),
+            KeyCode::Char('c') if ctrl => return UiAction::Quit,
+            KeyCode::Up => app.provider_ui.select(-1),
+            KeyCode::Char('k') if !ctrl => app.provider_ui.select(-1),
+            KeyCode::Down => app.provider_ui.select(1),
+            KeyCode::Char('j') if !ctrl => app.provider_ui.select(1),
+            KeyCode::Enter => app.provider_ui.open_edit_selected(),
+            KeyCode::Char('a') if !ctrl => app.provider_ui.open_add_custom(),
+            KeyCode::Char('t') if !ctrl => {
+                if let Some(entry) = app.provider_ui.selected_entry() {
+                    let data = ProviderFormData::from_entry(entry);
+                    app.provider_ui.test = Some(ProviderTestState::Running);
+                    return UiAction::ProviderTest(data);
+                }
+            }
+            _ => {}
+        },
+        ProviderScreen::Form => {
+            if ctrl && matches!(code, KeyCode::Char('s')) {
+                return match app.provider_ui.submit_form() {
+                    Ok(data) => UiAction::ProviderSave(data),
+                    Err(message) => {
+                        app.provider_ui.set_form_error(message);
+                        UiAction::None
+                    }
+                };
+            }
+            if ctrl && matches!(code, KeyCode::Char('t')) {
+                return match app.provider_ui.submit_form() {
+                    Ok(data) => {
+                        app.provider_ui.set_form_test(ProviderTestState::Running);
+                        UiAction::ProviderTest(data)
+                    }
+                    Err(message) => {
+                        app.provider_ui.set_form_error(message);
+                        UiAction::None
+                    }
+                };
+            }
+            if ctrl && matches!(code, KeyCode::Char('u')) {
+                app.provider_ui.form_clear_focused();
+            } else if ctrl && matches!(code, KeyCode::Char('a')) {
+                app.provider_ui.form_move_home();
+            } else if ctrl && matches!(code, KeyCode::Char('e')) {
+                app.provider_ui.form_move_end();
+            } else if ctrl && matches!(code, KeyCode::Char('c')) {
+                app.close_overlay();
+            } else {
+                match code {
+                    KeyCode::Esc => app.provider_ui.back_to_list(),
+                    KeyCode::Tab | KeyCode::Down => app.provider_ui.form_next_field(),
+                    KeyCode::BackTab | KeyCode::Up => app.provider_ui.form_prev_field(),
+                    KeyCode::Enter => {
+                        let last = app
+                            .provider_ui
+                            .form
+                            .as_ref()
+                            .map(|f| f.focus_is_last())
+                            .unwrap_or(false);
+                        if last {
+                            return match app.provider_ui.submit_form() {
+                                Ok(data) => UiAction::ProviderSave(data),
+                                Err(message) => {
+                                    app.provider_ui.set_form_error(message);
+                                    UiAction::None
+                                }
+                            };
+                        }
+                        app.provider_ui.form_next_field();
+                    }
+                    KeyCode::Backspace => app.provider_ui.form_backspace(),
+                    KeyCode::Delete => app.provider_ui.form_delete(),
+                    KeyCode::Left => app.provider_ui.form_move_left(),
+                    KeyCode::Right => app.provider_ui.form_move_right(),
+                    KeyCode::Home => app.provider_ui.form_move_home(),
+                    KeyCode::End => app.provider_ui.form_move_end(),
+                    KeyCode::Char(c) if !ctrl => app.provider_ui.form_insert_char(c),
+                    _ => {}
+                }
+            }
+        }
     }
     let _ = shift;
     UiAction::None
@@ -411,5 +507,79 @@ mod tests {
         let ctrl_w = KeyEvent::new(KeyCode::Char('w'), KeyModifiers::CONTROL);
         map_key(&mut a, ctrl_w);
         assert_eq!(a.input, "hello ");
+    }
+
+    #[test]
+    fn provider_overlay_edits_form_and_emits_save_action() {
+        use crate::provider::{ProviderEntry, ProviderScreen};
+        let mut a = App::new(ThemeKind::Dark, false, Default::default());
+        let entry = ProviderEntry {
+            kind: "openai".into(),
+            label: "OpenAI".into(),
+            description: String::new(),
+            base_url: "https://api.openai.com/v1".into(),
+            model: "gpt-4o".into(),
+            default_model: "gpt-4o".into(),
+            api_key_env: "OPENAI_API_KEY".into(),
+            key_source: "saved".into(),
+            active: true,
+            custom: false,
+            requires_key: true,
+            api_style: "openai".into(),
+            context_tokens: 128_000,
+            input_cost_per_mtok: 2.5,
+            output_cost_per_mtok: 10.0,
+        };
+        a.open_provider_manager(vec![entry]);
+        assert_eq!(a.overlay, Overlay::Provider);
+        assert_eq!(a.provider_ui.screen, ProviderScreen::List);
+
+        // Enter opens the form on the base URL field (kind is locked for presets).
+        assert_eq!(map_key(&mut a, key(KeyCode::Enter)), UiAction::None);
+        assert_eq!(a.provider_ui.screen, ProviderScreen::Form);
+        let ctrl_u = KeyEvent::new(KeyCode::Char('u'), KeyModifiers::CONTROL);
+        map_key(&mut a, ctrl_u);
+        for c in "http://localhost:8000/v1".chars() {
+            map_key(&mut a, key(KeyCode::Char(c)));
+        }
+        let ctrl_s = KeyEvent::new(KeyCode::Char('s'), KeyModifiers::CONTROL);
+        match map_key(&mut a, ctrl_s) {
+            UiAction::ProviderSave(data) => {
+                assert_eq!(data.kind, "openai");
+                assert_eq!(data.base_url.as_deref(), Some("http://localhost:8000/v1"));
+                assert!(data.api_key.is_none(), "blank key keeps the stored key");
+                assert!(!data.custom);
+            }
+            other => panic!("expected ProviderSave, got {other:?}"),
+        }
+
+        // Esc from the form returns to the list, Esc again closes the overlay.
+        assert_eq!(map_key(&mut a, key(KeyCode::Esc)), UiAction::None);
+        assert_eq!(a.provider_ui.screen, ProviderScreen::List);
+        assert_eq!(map_key(&mut a, key(KeyCode::Esc)), UiAction::None);
+        assert_eq!(a.overlay, Overlay::None);
+    }
+
+    #[test]
+    fn provider_overlay_add_custom_and_test_actions() {
+        use crate::provider::ProviderScreen;
+        let mut a = App::new(ThemeKind::Dark, false, Default::default());
+        a.open_provider_manager(vec![]);
+        assert_eq!(map_key(&mut a, key(KeyCode::Char('a'))), UiAction::None);
+        assert_eq!(a.provider_ui.screen, ProviderScreen::Form);
+        assert_eq!(map_key(&mut a, key(KeyCode::Tab)), UiAction::None);
+        assert_eq!(a.provider_ui.form.as_ref().unwrap().focus, 1);
+        let ctrl_t = KeyEvent::new(KeyCode::Char('t'), KeyModifiers::CONTROL);
+        // Missing base URL fails validation and keeps the form open with an error.
+        assert_eq!(map_key(&mut a, ctrl_t), UiAction::None);
+        assert!(a
+            .provider_ui
+            .form
+            .as_ref()
+            .unwrap()
+            .error
+            .as_deref()
+            .unwrap()
+            .contains("base URL"));
     }
 }

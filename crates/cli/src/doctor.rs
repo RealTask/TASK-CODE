@@ -75,12 +75,16 @@ pub fn run(root: &Path, config: &Config) -> Result<i32> {
     let key_ok = config.api_key().is_some();
     let needs_key = config.provider.requires_api_key();
     if key_ok {
-        row(
-            true,
-            false,
-            "api key",
-            &format!("found (env {env_name} or ~/.taskcode/credentials.toml)"),
-        );
+        let detail = match taskcode_core::config::api_key_source(&config.provider.kind, &env_name) {
+            Some(taskcode_core::config::KEY_SOURCE_ENV) => {
+                format!("found in environment ({env_name})")
+            }
+            Some(taskcode_core::config::KEY_SOURCE_SAVED) => {
+                "found in ~/.taskcode/credentials.toml".to_string()
+            }
+            _ => format!("found (env {env_name} or ~/.taskcode/credentials.toml)"),
+        };
+        row(true, false, "api key", &detail);
     } else if needs_key {
         failures += 1;
         row(

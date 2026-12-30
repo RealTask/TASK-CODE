@@ -85,6 +85,11 @@ pub enum Command {
     },
     /// Show config file locations and the effective provider settings.
     Config,
+    /// Manage providers, endpoints and API keys.
+    Provider {
+        #[command(subcommand)]
+        cmd: ProviderCmd,
+    },
     /// List, inspect or delete saved sessions in this project.
     Sessions {
         #[command(subcommand)]
@@ -106,6 +111,61 @@ pub enum Command {
     },
     /// Create a starter TASKCODE.md project rules file in the current directory.
     Init,
+}
+
+#[derive(Subcommand, Debug, Clone)]
+pub enum ProviderCmd {
+    /// List built-in and saved providers with key status.
+    List,
+    /// Activate a provider, optionally updating its model, endpoint or key.
+    Use {
+        /// Provider name (for example `openai`, `deepseek` or a saved custom profile).
+        kind: String,
+        /// Model name to use (for example `gpt-4o-mini`).
+        #[arg(long)]
+        model: Option<String>,
+        /// Base URL for OpenAI-compatible or custom endpoints.
+        #[arg(long)]
+        base_url: Option<String>,
+        /// API key to store in ~/.taskcode/credentials.toml.
+        #[arg(long)]
+        api_key: Option<String>,
+        /// Environment variable that holds the API key.
+        #[arg(long)]
+        env: Option<String>,
+        /// Save to the project config (.taskcode/config.toml) instead of user config.
+        #[arg(long)]
+        project: bool,
+    },
+    /// Add or update a custom OpenAI-compatible provider and activate it.
+    Add {
+        /// Provider name (letters, digits, '-', '_' or '.').
+        name: String,
+        /// Base URL of the OpenAI-compatible endpoint (for example http://localhost:8000/v1).
+        #[arg(long)]
+        base_url: String,
+        /// Model name served by the endpoint.
+        #[arg(long)]
+        model: Option<String>,
+        /// API key to store in ~/.taskcode/credentials.toml (optional for local servers).
+        #[arg(long)]
+        api_key: Option<String>,
+        /// Environment variable that holds the API key.
+        #[arg(long)]
+        env: Option<String>,
+        /// Context window size in tokens.
+        #[arg(long)]
+        context: Option<u32>,
+        /// Save to the project config (.taskcode/config.toml) instead of user config.
+        #[arg(long)]
+        project: bool,
+    },
+    /// Test connectivity for a provider (defaults to the active provider).
+    Test {
+        /// Provider name to test (built-in or saved custom profile).
+        #[arg(long)]
+        kind: Option<String>,
+    },
 }
 
 #[derive(Subcommand, Debug, Clone)]

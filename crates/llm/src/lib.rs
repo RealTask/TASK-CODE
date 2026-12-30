@@ -14,8 +14,8 @@ pub use mock::MockProvider;
 pub use ollama::OllamaProvider;
 pub use openai::OpenAiProvider;
 pub use provider::{
-    api_model, build_provider, preset, presets, ApiStyle, LlmError, Provider, ProviderConfig,
-    ProviderPreset, DEFAULT_MODEL,
+    api_model, build_provider, preset, presets, test_connection, ApiStyle, LlmError, Provider,
+    ProviderConfig, ProviderPreset, UnconfiguredProvider, DEFAULT_MODEL,
 };
 pub use types::{
     estimate_tokens, Completion, CompletionRequest, ContentBlock, Message, Role, StopReason,

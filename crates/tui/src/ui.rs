@@ -8,6 +8,11 @@ use crate::anim::{logo_lines, progress_bar, SMALL_LOGO};
 use crate::app::{App, CompletionKind, EntryKind, Overlay, ToolStatus};
 use crate::events::entry_prefix;
 use crate::markdown::{inline_spans, preview, render_markdown};
+use crate::provider::{
+    ProviderEntry, ProviderScreen, ProviderTestState, FIELD_API_KEY, FIELD_API_KEY_ENV,
+    FIELD_BASE_URL, FIELD_CONTEXT, FIELD_INPUT_COST, FIELD_KIND, FIELD_LABELS, FIELD_MODEL,
+    FIELD_OUTPUT_COST,
+};
 use crate::theme::Palette;
 use ratatui::layout::{Alignment, Constraint, Layout, Rect};
 use ratatui::prelude::Stylize;
@@ -64,6 +69,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
     match app.overlay {
         Overlay::Help => draw_help(frame, area, app, &palette),
         Overlay::Palette => draw_palette(frame, area, app, &palette),
+        Overlay::Provider => draw_provider(frame, area, app, &palette),
         Overlay::ToolDetail { index, scroll } => {
             draw_tool_detail(frame, area, app, index, scroll, &palette)
         }
@@ -994,6 +1000,478 @@ fn draw_palette(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
         )));
     }
     frame.render_widget(Paragraph::new(lines).block(block), rect);
+}
+
+fn fmt_cost(value: f64) -> String {
+    if value.fract() == 0.0 {
+        format!("{value:.0}")
+    } else {
+        let text = format!("{value:.4}");
+        text.trim_end_matches('0').trim_end_matches('.').to_string()
+    }
+}
+
+fn draw_provider(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
+    let rect = modal_rect(area, 90, 88);
+    draw_backdrop(frame, area, p);
+    frame.render_widget(Clear, rect);
+    match app.provider_ui.screen {
+        ProviderScreen::List => draw_provider_list(frame, rect, app, p),
+        ProviderScreen::Form => draw_provider_form(frame, rect, app, p),
+    }
+}
+
+fn provider_detail_lines(entry: &ProviderEntry, p: &Palette) -> Vec<Line<'static>> {
+    let mut lines = vec![
+        Line::from(Span::styled(
+            entry.label.clone(),
+            Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+        )),
+        Line::from(Span::styled(
+            entry.description.clone(),
+            Style::default().fg(p.dim),
+        )),
+        Line::from(""),
+    ];
+    let kv = |label: &'static str, value: String, style: Style| -> Line<'static> {
+        Line::from(vec![
+            Span::styled(format!(" {label:<12}"), Style::default().fg(p.subtle)),
+            Span::styled(value, style),
+        ])
+    };
+    let status = if entry.active {
+        "● active"
+    } else {
+        "○ available"
+    };
+    lines.push(kv(
+        "Status",
+        status.into(),
+        Style::default()
+            .fg(if entry.active { p.success } else { p.muted })
+            .add_modifier(Modifier::BOLD),
+    ));
+    lines.push(kv(
+        "API style",
+        entry.api_style.clone(),
+        Style::default().fg(p.fg),
+    ));
+    lines.push(kv(
+        "Base URL",
+        entry.base_url.clone(),
+        Style::default().fg(p.link),
+    ));
+    lines.push(kv("Model", entry.model.clone(), Style::default().fg(p.fg)));
+    if entry.default_model != entry.model {
+        lines.push(kv(
+            "Default",
+            entry.default_model.clone(),
+            Style::default().fg(p.muted),
+        ));
+    }
+    lines.push(kv(
+        "API key env",
+        entry.api_key_env.clone(),
+        Style::default().fg(p.fg),
+    ));
+    let key_text = match entry.key_source.as_str() {
+        "env" => "found in environment".to_string(),
+        "saved" => "saved in credentials.toml".to_string(),
+        _ if entry.requires_key => "missing — add a key to use this provider".to_string(),
+        _ => "not required".to_string(),
+    };
+    let key_style = if entry.has_key() || !entry.requires_key {
+        Style::default().fg(p.success)
+    } else {
+        Style::default().fg(p.warn)
+    };
+    lines.push(kv("API key", key_text, key_style));
+    lines.push(kv(
+        "Context",
+        format!("{} tokens", entry.context_tokens),
+        Style::default().fg(p.fg),
+    ));
+    lines.push(kv(
+        "Cost",
+        format!(
+            "${} in / ${} out per MTok",
+            fmt_cost(entry.input_cost_per_mtok),
+            fmt_cost(entry.output_cost_per_mtok)
+        ),
+        Style::default().fg(p.muted),
+    ));
+    lines.push(Line::from(""));
+    let hint = if entry.custom {
+        " Enter to edit · t to test"
+    } else {
+        " Enter to configure · t to test"
+    };
+    lines.push(Line::from(Span::styled(
+        hint,
+        Style::default().fg(p.subtle),
+    )));
+    lines
+}
+
+fn draw_provider_list(frame: &mut Frame, rect: Rect, app: &App, p: &Palette) {
+    let ui = &app.provider_ui;
+    let block = rounded_block(
+        Line::from(vec![
+            Span::styled(
+                " Provider Manager ",
+                Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled("· Esc to close", Style::default().fg(p.subtle)),
+        ]),
+        p.border_focus,
+    )
+    .bg(p.bg);
+    let inner = block.inner(rect);
+    frame.render_widget(block, rect);
+    let chunks = Layout::vertical([
+        Constraint::Length(2),
+        Constraint::Min(4),
+        Constraint::Length(1),
+    ])
+    .split(inner);
+
+    let active = ui.entries.iter().find(|e| e.active);
+    let header_line = match active {
+        Some(entry) => Line::from(vec![
+            Span::styled(" Active  ", Style::default().fg(p.subtle)),
+            Span::styled(
+                format!("{} · {}", entry.label, entry.model),
+                Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(
+                format!("   {} provider(s) available", ui.entries.len()),
+                Style::default().fg(p.subtle),
+            ),
+        ]),
+        None => Line::from(Span::styled(
+            " No active provider selected",
+            Style::default().fg(p.warn),
+        )),
+    };
+    frame.render_widget(Paragraph::new(vec![header_line, Line::from("")]), chunks[0]);
+
+    let cols = Layout::horizontal([
+        Constraint::Percentage(44),
+        Constraint::Length(2),
+        Constraint::Min(20),
+    ])
+    .split(chunks[1]);
+
+    let mut lines: Vec<Line> = Vec::new();
+    let mut selected_line = 0usize;
+    for (index, entry) in ui.entries.iter().enumerate() {
+        let selected = index == ui.selected;
+        if selected {
+            selected_line = lines.len();
+        }
+        let marker = if entry.active { " ◆ " } else { "   " };
+        let badge = if entry.has_key() {
+            "key ✓"
+        } else if entry.requires_key {
+            "key —"
+        } else {
+            "no key"
+        };
+        let badge_style = if entry.has_key() || !entry.requires_key {
+            Style::default().fg(p.success)
+        } else {
+            Style::default().fg(p.warn)
+        };
+        let name_style = if selected {
+            Style::default().fg(p.accent).add_modifier(Modifier::BOLD)
+        } else {
+            Style::default().fg(p.fg).add_modifier(Modifier::BOLD)
+        };
+        let row_style = if selected {
+            Style::default().bg(p.surface_alt)
+        } else {
+            Style::default()
+        };
+        lines.push(
+            Line::from(vec![
+                Span::styled(marker, Style::default().fg(p.accent)),
+                Span::styled(
+                    fit(&entry.label, cols[0].width.saturating_sub(13) as usize),
+                    name_style,
+                ),
+                Span::raw(" "),
+                Span::styled(badge, badge_style),
+            ])
+            .style(row_style),
+        );
+        let sub = format!("     {} · {}", entry.model, entry.base_url);
+        lines.push(
+            Line::from(Span::styled(
+                fit(&sub, cols[0].width.saturating_sub(1) as usize),
+                Style::default().fg(if selected { p.fg } else { p.muted }),
+            ))
+            .style(row_style),
+        );
+    }
+    let add_selected = ui.is_add_row();
+    if add_selected {
+        selected_line = lines.len();
+    }
+    lines.push(Line::from(Span::styled(
+        "   + Add OpenAI-compatible provider…",
+        if add_selected {
+            Style::default()
+                .fg(p.accent)
+                .add_modifier(Modifier::BOLD)
+                .bg(p.surface_alt)
+        } else {
+            Style::default().fg(p.accent)
+        },
+    )));
+    let visible = cols[0].height as usize;
+    let max_scroll = lines.len().saturating_sub(visible);
+    let scroll = selected_line.saturating_sub(visible / 2).min(max_scroll);
+    frame.render_widget(
+        Paragraph::new(lines).scroll((scroll.min(u16::MAX as usize) as u16, 0)),
+        cols[0],
+    );
+
+    let detail_lines = if let Some(entry) = ui.selected_entry() {
+        provider_detail_lines(entry, p)
+    } else {
+        vec![
+            Line::from(Span::styled(
+                " Custom OpenAI-compatible endpoint",
+                Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+            )),
+            Line::from(""),
+            Line::from(Span::styled(
+                " Works with vLLM, LM Studio, llama.cpp, LiteLLM, gateways",
+                Style::default().fg(p.dim),
+            )),
+            Line::from(Span::styled(
+                " and any server exposing /v1/chat/completions.",
+                Style::default().fg(p.dim),
+            )),
+            Line::from(""),
+            Line::from(Span::styled(
+                " Press Enter to enter: name, base URL, model, API key.",
+                Style::default().fg(p.fg),
+            )),
+        ]
+    };
+    frame.render_widget(
+        Paragraph::new(detail_lines).wrap(Wrap { trim: false }),
+        cols[2],
+    );
+
+    let footer = match &ui.test {
+        Some(ProviderTestState::Running) => Line::from(Span::styled(
+            " … testing connection…",
+            Style::default().fg(p.warn),
+        )),
+        Some(ProviderTestState::Passed(msg)) => Line::from(Span::styled(
+            format!(" ✓ {msg}"),
+            Style::default().fg(p.success),
+        )),
+        Some(ProviderTestState::Failed(msg)) => Line::from(Span::styled(
+            format!(" ✗ {msg}"),
+            Style::default().fg(p.error),
+        )),
+        None => Line::from(Span::styled(
+            " ↑↓ select · ⏎ configure · a add OpenAI-compatible · t test connection · Esc close",
+            Style::default().fg(p.subtle),
+        )),
+    };
+    frame.render_widget(Paragraph::new(footer), chunks[2]);
+}
+
+fn draw_provider_form(frame: &mut Frame, rect: Rect, app: &App, p: &Palette) {
+    let Some(form) = &app.provider_ui.form else {
+        return;
+    };
+    let title_text = if form.custom && form.original_kind.is_empty() {
+        " Add OpenAI-compatible provider ".to_string()
+    } else {
+        format!(" Configure {} ", form.field(FIELD_KIND))
+    };
+    let block = rounded_block(
+        Line::from(vec![
+            Span::styled(
+                title_text,
+                Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled("· Esc back", Style::default().fg(p.subtle)),
+        ]),
+        p.border_focus,
+    )
+    .bg(p.bg);
+    let inner = block.inner(rect);
+    frame.render_widget(block, rect);
+    let chunks = Layout::vertical([
+        Constraint::Length(FIELD_LABELS.len() as u16 + 1),
+        Constraint::Min(2),
+        Constraint::Length(1),
+    ])
+    .split(inner);
+
+    let mut lines: Vec<Line> = Vec::new();
+    for (i, label) in FIELD_LABELS.iter().enumerate() {
+        let focused = form.focus == i;
+        let editable = form.editable(i);
+        let row_style = if focused {
+            Style::default().bg(p.surface_alt)
+        } else {
+            Style::default()
+        };
+        let label_style = if focused {
+            Style::default().fg(p.accent).add_modifier(Modifier::BOLD)
+        } else if editable {
+            Style::default().fg(p.dim)
+        } else {
+            Style::default().fg(p.subtle)
+        };
+        let mut spans = vec![Span::styled(format!("  {label:<15} "), label_style)];
+        if i == FIELD_API_KEY {
+            let typed = form.field(i);
+            if focused {
+                if typed.is_empty() {
+                    let hint = if form.has_stored_key {
+                        "••••••••  stored — type to replace"
+                    } else {
+                        "type API key…"
+                    };
+                    spans.push(Span::styled(
+                        "▏",
+                        Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+                    ));
+                    spans.push(Span::styled(
+                        hint.to_string(),
+                        Style::default().fg(p.subtle),
+                    ));
+                } else {
+                    let chars = typed.chars().count();
+                    let cursor = form.cursor.min(chars);
+                    spans.push(Span::styled("•".repeat(cursor), Style::default().fg(p.fg)));
+                    spans.push(Span::styled(
+                        "▏",
+                        Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+                    ));
+                    spans.push(Span::styled(
+                        "•".repeat(chars - cursor),
+                        Style::default().fg(p.fg),
+                    ));
+                }
+            } else if !typed.is_empty() {
+                spans.push(Span::styled(
+                    format!("{}  (new key)", "•".repeat(typed.chars().count().min(12))),
+                    Style::default().fg(p.fg),
+                ));
+            } else if form.has_stored_key {
+                let source = if form.key_source == "env" {
+                    "from environment"
+                } else {
+                    "saved"
+                };
+                spans.push(Span::styled(
+                    format!("••••••••  ({source})"),
+                    Style::default().fg(p.success),
+                ));
+            } else {
+                spans.push(Span::styled(
+                    if form.requires_key {
+                        "(not set)"
+                    } else {
+                        "(optional)"
+                    }
+                    .to_string(),
+                    Style::default().fg(if form.requires_key { p.warn } else { p.subtle }),
+                ));
+            }
+        } else {
+            let value = form.field(i);
+            if !editable {
+                spans.push(Span::styled(
+                    format!("{value}  (built-in)"),
+                    Style::default().fg(p.muted),
+                ));
+            } else if focused {
+                let byte = form.cursor_byte();
+                let (before, after) = value.split_at(byte);
+                spans.push(Span::styled(before.to_string(), Style::default().fg(p.fg)));
+                spans.push(Span::styled(
+                    "▏",
+                    Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+                ));
+                spans.push(Span::styled(after.to_string(), Style::default().fg(p.fg)));
+            } else if value.is_empty() {
+                let placeholder = if i == FIELD_BASE_URL {
+                    if form.custom {
+                        "https://api.example.com/v1"
+                    } else {
+                        "(preset default)"
+                    }
+                } else if i == FIELD_MODEL {
+                    "taskcode-default"
+                } else if i == FIELD_API_KEY_ENV {
+                    "(preset default)"
+                } else if i == FIELD_CONTEXT {
+                    "200000"
+                } else if i == FIELD_INPUT_COST || i == FIELD_OUTPUT_COST {
+                    "0"
+                } else {
+                    ""
+                };
+                spans.push(Span::styled(
+                    placeholder.to_string(),
+                    Style::default().fg(p.subtle),
+                ));
+            } else {
+                spans.push(Span::styled(value.to_string(), Style::default().fg(p.fg)));
+            }
+        }
+        lines.push(Line::from(spans).style(row_style));
+    }
+    frame.render_widget(Paragraph::new(lines), chunks[0]);
+
+    let status_lines = if let Some(error) = &form.error {
+        vec![Line::from(Span::styled(
+            format!(" ✗ {error}"),
+            Style::default().fg(p.error),
+        ))]
+    } else if let Some(test) = &form.test {
+        match test {
+            ProviderTestState::Running => vec![Line::from(Span::styled(
+                " … testing connection…",
+                Style::default().fg(p.warn),
+            ))],
+            ProviderTestState::Passed(msg) => vec![Line::from(Span::styled(
+                format!(" ✓ {msg}"),
+                Style::default().fg(p.success),
+            ))],
+            ProviderTestState::Failed(msg) => vec![Line::from(Span::styled(
+                format!(" ✗ {msg}"),
+                Style::default().fg(p.error),
+            ))],
+        }
+    } else {
+        vec![Line::from(Span::styled(
+            " Saved to ~/.taskcode/config.toml and activated immediately.",
+            Style::default().fg(p.subtle),
+        ))]
+    };
+    frame.render_widget(
+        Paragraph::new(status_lines).wrap(Wrap { trim: false }),
+        chunks[1],
+    );
+
+    frame.render_widget(
+        Paragraph::new(Line::from(Span::styled(
+            " Tab/↑↓ field · Ctrl+S save & activate · Ctrl+T test · Esc back",
+            Style::default().fg(p.subtle),
+        ))),
+        chunks[2],
+    );
 }
 
 fn draw_tool_detail(

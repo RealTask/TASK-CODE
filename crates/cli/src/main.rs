@@ -1,6 +1,7 @@
 mod args;
 mod doctor;
 mod headless;
+mod provider;
 mod sessions;
 mod slash;
 mod tui_runner;
@@ -96,12 +97,17 @@ async fn run(args: Args) -> anyhow::Result<i32> {
                 );
                 println!("base url:       {}", config.provider.base_url_or_default());
                 println!("api key env:    {}", config.provider.api_key_env_name());
+                println!(
+                    "providers:      {} saved profile(s)",
+                    config.providers.len()
+                );
                 println!("mode:           {}", config.safety.mode.as_str());
                 println!("sandbox:        {}", config.safety.sandbox.enabled);
                 println!("prompt profile: {}", config.agent.prompt_profile);
                 println!("theme:          {}", config.ui.theme);
                 Ok(0)
             }
+            Command::Provider { cmd } => provider::run_cli(&root, &mut config, cmd.clone()).await,
             Command::Skill { cmd } => match cmd {
                 SkillCmd::New { name } => {
                     let path = SkillRegistry::create_project_skill(&root, name)?;

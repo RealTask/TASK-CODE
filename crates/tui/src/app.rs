@@ -6,6 +6,7 @@
 
 use crate::anim::AnimState;
 use crate::markdown::strip_ansi;
+use crate::provider::{ProviderEntry, ProviderManager};
 use crate::theme::ThemeKind;
 use std::time::{Duration, Instant};
 use taskcode_core::agent::{AgentEvent, ApprovalDecision};
@@ -122,6 +123,7 @@ pub enum Overlay {
     None,
     Help,
     Palette,
+    Provider,
     ToolDetail { index: usize, scroll: usize },
 }
 
@@ -178,6 +180,7 @@ pub struct App {
     pub palette_query: String,
     pub palette_selected: usize,
     pub approval_selected: usize,
+    pub provider_ui: ProviderManager,
 }
 
 impl App {
@@ -211,6 +214,7 @@ impl App {
             palette_query: String::new(),
             palette_selected: 0,
             approval_selected: 0,
+            provider_ui: ProviderManager::default(),
         }
     }
 
@@ -281,6 +285,22 @@ impl App {
         self.palette_query.clear();
         self.palette_selected = 0;
         self.completion = None;
+    }
+
+    /// Open the `/provider` manager overlay with a fresh provider list.
+    pub fn open_provider_manager(&mut self, entries: Vec<ProviderEntry>) {
+        self.provider_ui.open(entries);
+        self.overlay = Overlay::Provider;
+        self.completion = None;
+    }
+
+    /// Refresh provider entries after a save/switch, keeping the overlay state.
+    pub fn refresh_provider_entries(
+        &mut self,
+        entries: Vec<ProviderEntry>,
+        keep_kind: Option<&str>,
+    ) {
+        self.provider_ui.refresh_entries(entries, keep_kind);
     }
 
     /// Index of the most recent tool entry that captured output.

@@ -153,11 +153,15 @@ impl Provider for OpenAiProvider {
         sink: &mut (dyn FnMut(StreamEvent) + Send),
     ) -> Result<Completion, LlmError> {
         let url = format!("{}/chat/completions", self.base_url);
-        let resp = self
+        let mut request = self
             .client
             .post(&url)
-            .bearer_auth(&self.api_key)
-            .header("content-type", "application/json")
+            .header("content-type", "application/json");
+        // Local OpenAI-compatible servers often run without an API key.
+        if !self.api_key.trim().is_empty() {
+            request = request.bearer_auth(&self.api_key);
+        }
+        let resp = request
             .json(&self.build_body(req))
             .send()
             .await

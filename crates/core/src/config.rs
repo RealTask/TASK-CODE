@@ -240,6 +240,11 @@ pub struct McpServerSection {
 #[serde(default)]
 pub struct Config {
     pub provider: ProviderSection,
+    /// Saved provider profiles keyed by provider name (`[providers.<name>]`).
+    /// The active provider is always `[provider]`; profiles keep custom
+    /// OpenAI-compatible endpoints and per-provider models/keys around so they
+    /// can be switched from `/provider` or `taskcode provider use`.
+    pub providers: BTreeMap<String, ProviderSection>,
     pub agent: AgentSection,
     pub safety: SafetySection,
     pub ui: UiSection,
@@ -297,6 +302,18 @@ impl Config {
         for (key, val) in table {
             match key.as_str() {
                 "provider" => self.provider = val.clone().try_into().context("[provider]")?,
+                "providers" => {
+                    let profiles = val.as_table().context("[providers] must be a table")?;
+                    for (name, profile) in profiles {
+                        let mut section: ProviderSection = profile
+                            .clone()
+                            .try_into()
+                            .with_context(|| format!("[providers.{name}]"))?;
+                        // The table key is the canonical provider name.
+                        section.kind = name.clone();
+                        self.providers.insert(name.clone(), section);
+                    }
+                }
                 "agent" => self.agent = val.clone().try_into().context("[agent]")?,
                 "safety" => self.safety = val.clone().try_into().context("[safety]")?,
                 "ui" => self.ui = val.clone().try_into().context("[ui]")?,
@@ -371,34 +388,7 @@ impl Config {
 
     /// Resolve the API key: environment variable first, then `~/.taskcode/credentials.toml`.
     pub fn api_key(&self) -> Option<String> {
-        let env_name = self.provider.api_key_env_name();
-        if let Ok(key) = std::env::var(&env_name) {
-            if !key.trim().is_empty() {
-                return Some(key.trim().to_string());
-            }
-        }
-        let text = fs::read_to_string(credentials_path()).ok()?;
-        let value: toml::Value = toml::from_str(&text).ok()?;
-        let keys = value.get("api_keys")?.as_table()?;
-        let kind = self.provider.kind.to_ascii_lowercase();
-        let mut candidates = vec![kind.clone()];
-        if let Some(preset) = taskcode_llm::preset(&kind) {
-            if preset.kind != kind {
-                candidates.push(preset.kind.to_string());
-            }
-        }
-        if kind == "openai-compatible" {
-            candidates.push("openai".to_string());
-        }
-        for candidate in candidates {
-            if let Some(key) = keys.get(&candidate).and_then(|v| v.as_str()) {
-                let key = key.trim();
-                if !key.is_empty() {
-                    return Some(key.to_string());
-                }
-            }
-        }
-        None
+        resolve_api_key(&self.provider.kind, &self.provider.api_key_env_name())
     }
 
     pub fn web_search_config(&self) -> Option<WebSearchConfig> {
@@ -434,6 +424,156 @@ impl Config {
     pub fn sample_toml() -> &'static str {
         include_str!("../../../config.example.toml")
     }
+}
+
+/// API key was found in the provider's environment variable.
+pub const KEY_SOURCE_ENV: &str = "env";
+/// API key was found in `~/.taskcode/credentials.toml`.
+pub const KEY_SOURCE_SAVED: &str = "saved";
+
+fn credentials_api_key(path: &Path, kind: &str) -> Option<String> {
+    let text = fs::read_to_string(path).ok()?;
+    let value: toml::Value = toml::from_str(&text).ok()?;
+    let keys = value.get("api_keys")?.as_table()?;
+    let kind = kind.to_ascii_lowercase();
+    let mut candidates = vec![kind.clone()];
+    if let Some(preset) = taskcode_llm::preset(&kind) {
+        if preset.kind != kind {
+            candidates.push(preset.kind.to_string());
+        }
+    }
+    if kind == "openai-compatible" {
+        candidates.push("openai".to_string());
+    }
+    for candidate in candidates {
+        if let Some(key) = keys.get(&candidate).and_then(|v| v.as_str()) {
+            let key = key.trim();
+            if !key.is_empty() {
+                return Some(key.to_string());
+            }
+        }
+    }
+    None
+}
+
+/// Resolve an API key for a provider kind: environment variable first, then
+/// `~/.taskcode/credentials.toml`.
+pub fn resolve_api_key(kind: &str, env_name: &str) -> Option<String> {
+    if let Ok(key) = std::env::var(env_name) {
+        if !key.trim().is_empty() {
+            return Some(key.trim().to_string());
+        }
+    }
+    credentials_api_key(&credentials_path(), kind)
+}
+
+/// Where a provider's key comes from (`env`, `saved`) or `None` if missing.
+pub fn api_key_source(kind: &str, env_name: &str) -> Option<&'static str> {
+    if std::env::var(env_name)
+        .map(|v| !v.trim().is_empty())
+        .unwrap_or(false)
+    {
+        return Some(KEY_SOURCE_ENV);
+    }
+    if credentials_api_key(&credentials_path(), kind).is_some() {
+        return Some(KEY_SOURCE_SAVED);
+    }
+    None
+}
+
+/// Where provider settings should be persisted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ConfigScope {
+    User,
+    Project,
+}
+
+fn provider_section_value(section: &ProviderSection) -> toml::Value {
+    let mut table = toml::map::Map::new();
+    table.insert(
+        "kind".to_string(),
+        toml::Value::String(section.kind.clone()),
+    );
+    table.insert(
+        "model".to_string(),
+        toml::Value::String(section.model.clone()),
+    );
+    if let Some(url) = section.base_url.as_ref().filter(|u| !u.trim().is_empty()) {
+        table.insert("base_url".to_string(), toml::Value::String(url.clone()));
+    }
+    if let Some(env) = section
+        .api_key_env
+        .as_ref()
+        .filter(|e| !e.trim().is_empty())
+    {
+        table.insert("api_key_env".to_string(), toml::Value::String(env.clone()));
+    }
+    table.insert(
+        "max_tokens".to_string(),
+        toml::Value::Integer(section.max_tokens as i64),
+    );
+    if let Some(temp) = section.temperature {
+        table.insert("temperature".to_string(), toml::Value::Float(temp as f64));
+    }
+    table.insert(
+        "context_tokens".to_string(),
+        toml::Value::Integer(section.context_tokens as i64),
+    );
+    table.insert(
+        "input_cost_per_mtok".to_string(),
+        toml::Value::Float(section.input_cost_per_mtok),
+    );
+    table.insert(
+        "output_cost_per_mtok".to_string(),
+        toml::Value::Float(section.output_cost_per_mtok),
+    );
+    toml::Value::Table(table)
+}
+
+/// Write a provider profile into a config file, preserving unrelated sections
+/// and other saved profiles. When `activate` is true the profile is also
+/// written to `[provider]`.
+pub fn save_provider_section(path: &Path, section: &ProviderSection, activate: bool) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).with_context(|| format!("create {}", parent.display()))?;
+    }
+    let mut root: toml::Value = match fs::read_to_string(path) {
+        Ok(text) => toml::from_str(&text).with_context(|| format!("parse {}", path.display()))?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            toml::Value::Table(toml::map::Map::new())
+        }
+        Err(e) => return Err(e).with_context(|| format!("read {}", path.display())),
+    };
+    let table = root.as_table_mut().context("config root must be a table")?;
+    let profiles = table
+        .entry("providers".to_string())
+        .or_insert_with(|| toml::Value::Table(toml::map::Map::new()));
+    if !profiles.is_table() {
+        *profiles = toml::Value::Table(toml::map::Map::new());
+    }
+    let profiles = profiles.as_table_mut().context("[providers]")?;
+    profiles.insert(section.kind.clone(), provider_section_value(section));
+    if activate {
+        table.insert("provider".to_string(), provider_section_value(section));
+    }
+    fs::write(path, toml::to_string_pretty(&root)?)
+        .with_context(|| format!("write {}", path.display()))?;
+    Ok(())
+}
+
+/// Persist a provider profile to the user or project config file.
+pub fn save_provider(
+    root: &Path,
+    section: &ProviderSection,
+    activate: bool,
+    scope: ConfigScope,
+) -> Result<PathBuf> {
+    let path = match scope {
+        ConfigScope::User => user_config_path(),
+        ConfigScope::Project => project_config_path(root),
+    };
+    save_provider_section(&path, section, activate)?;
+    Ok(path)
 }
 
 /// Store an API key in `~/.taskcode/credentials.toml` with owner-only permissions on Unix.
@@ -580,5 +720,105 @@ env = { TOKEN = "x" }
             cfg.mcp_servers[1].env.get("TOKEN").map(|s| s.as_str()),
             Some("x")
         );
+    }
+
+    #[test]
+    fn parses_saved_provider_profiles() {
+        let raw = r#"
+[provider]
+kind = "openai"
+model = "gpt-4o"
+
+[providers.my-vllm]
+base_url = "http://localhost:8000/v1"
+model = "qwen2.5-coder"
+api_key_env = "MY_VLLM_API_KEY"
+context_tokens = 32768
+input_cost_per_mtok = 0.0
+output_cost_per_mtok = 0.0
+"#;
+        let value: toml::Value = toml::from_str(raw).unwrap();
+        let mut cfg = Config::default();
+        cfg.apply_value(value).unwrap();
+        let profile = cfg.providers.get("my-vllm").expect("profile loaded");
+        assert_eq!(profile.kind, "my-vllm");
+        assert_eq!(profile.model, "qwen2.5-coder");
+        assert_eq!(
+            profile.base_url.as_deref(),
+            Some("http://localhost:8000/v1")
+        );
+        assert_eq!(profile.api_key_env.as_deref(), Some("MY_VLLM_API_KEY"));
+        assert_eq!(profile.context_tokens, 32768);
+    }
+
+    #[test]
+    fn save_provider_section_preserves_other_sections_and_profiles() {
+        let dir = std::env::temp_dir().join(format!(
+            "taskcode-save-provider-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("config.toml");
+        fs::write(&path, "[agent]\nmax_turns = 7\n").unwrap();
+
+        let mut section = ProviderSection {
+            kind: "my-vllm".into(),
+            model: "qwen2.5-coder".into(),
+            base_url: Some("http://localhost:8000/v1".into()),
+            api_key_env: Some("MY_VLLM_API_KEY".into()),
+            context_tokens: 32768,
+            input_cost_per_mtok: 0.0,
+            output_cost_per_mtok: 0.0,
+            ..ProviderSection::default()
+        };
+        save_provider_section(&path, &section, true).unwrap();
+
+        section.kind = "deepseek".into();
+        section.model = "deepseek-chat".into();
+        section.base_url = None;
+        save_provider_section(&path, &section, false).unwrap();
+
+        let text = fs::read_to_string(&path).unwrap();
+        let value: toml::Value = toml::from_str(&text).unwrap();
+        assert_eq!(value["agent"]["max_turns"].as_integer(), Some(7));
+        assert_eq!(value["provider"]["kind"].as_str(), Some("my-vllm"));
+        assert_eq!(
+            value["provider"]["base_url"].as_str(),
+            Some("http://localhost:8000/v1")
+        );
+        assert_eq!(
+            value["providers"]["deepseek"]["model"].as_str(),
+            Some("deepseek-chat")
+        );
+        assert_eq!(
+            value["providers"]["my-vllm"]["context_tokens"].as_integer(),
+            Some(32768)
+        );
+
+        let mut cfg = Config::default();
+        cfg.apply_file(&path).unwrap();
+        assert_eq!(cfg.provider.kind, "my-vllm");
+        assert_eq!(cfg.providers.len(), 2);
+        assert_eq!(cfg.providers["my-vllm"].kind, "my-vllm");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn resolves_api_key_from_environment() {
+        let env_name = format!("TASKCODE_TEST_KEY_{}", std::process::id());
+        std::env::set_var(&env_name, "env-key-value");
+        assert_eq!(
+            resolve_api_key("definitely-custom-provider", &env_name).as_deref(),
+            Some("env-key-value")
+        );
+        assert_eq!(
+            api_key_source("definitely-custom-provider", &env_name),
+            Some(KEY_SOURCE_ENV)
+        );
+        std::env::remove_var(&env_name);
     }
 }
