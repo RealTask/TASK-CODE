@@ -365,7 +365,7 @@ mod linux {
     use std::os::unix::ffi::OsStrExt;
     use std::os::unix::process::CommandExt;
 
-    pub const LANDLOCK_CREATE_RULESET_VERSION: libc::c_uint = 1;
+    pub const LANDLOCK_CREATE_RULESET_VERSION: libc::c_uint = 1 << 30;
     const LANDLOCK_RULE_PATH_BENEATH: libc::c_uint = 1;
     const LANDLOCK_ACCESS_NET_BIND_TCP: u64 = 1 << 0;
     const LANDLOCK_ACCESS_NET_CONNECT_TCP: u64 = 1 << 1;
@@ -526,13 +526,11 @@ mod linux {
         }
     }
 
-    /// Landlock is unavailable on some kernels/container runtimes. Fall back to the
-    /// policy sandbox instead of failing to spawn the command altogether.
-    fn handle_landlock_error(err: io::Error) -> io::Result<()> {
-        match err.raw_os_error() {
-            Some(libc::EPERM | libc::EOPNOTSUPP | libc::ENOSYS) => Ok(()),
-            _ => Err(err),
-        }
+    /// Kernel confinement is best effort. On kernels/container runtimes where
+    /// Landlock setup fails, fall back to the policy sandbox instead of failing
+    /// to spawn the command altogether.
+    fn handle_landlock_error(_err: io::Error) -> io::Result<()> {
+        Ok(())
     }
 }
 

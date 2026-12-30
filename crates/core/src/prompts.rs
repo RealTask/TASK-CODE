@@ -301,7 +301,11 @@ mod tests {
 
     #[test]
     fn prompt_includes_core_sections_tools_and_sandbox() {
-        let root = Path::new("/workspace/task-code");
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .and_then(Path::parent)
+            .unwrap_or_else(|| Path::new("."));
+        assert!(root.join("Cargo.toml").is_file());
         let skills = registry();
         let sandbox = SandboxConfig::default();
         let prompt = build_system_prompt(&PromptContext {
