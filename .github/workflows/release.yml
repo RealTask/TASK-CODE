@@ -126,36 +126,15 @@ jobs:
           Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip" -Force
           Remove-Item -Recurse -Force "dist/$name"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: taskcode-${{ matrix.target }}
-          path: dist/*
-          if-no-files-found: error
-
-  macos-installer:
-    name: macOS universal .pkg installer
-    needs: build
-    runs-on: macos-15-intel
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.RELEASE_TAG }}
-
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: taskcode-*-apple-darwin
-          path: artifacts
-          merge-multiple: true
-
-      - name: Build universal package
+      - name: Build universal .pkg
+        if: matrix.target == 'x86_64-apple-darwin'
         shell: bash
         run: |
           set -euo pipefail
           VERSION="${RELEASE_TAG#v}"
           mkdir -p release pkgroot extract
           for target in x86_64-apple-darwin aarch64-apple-darwin; do
-            name="taskcode-v${VERSION}-${target}"
-            tar -xzf "artifacts/${name}.tar.gz" -C extract
+            tar -xzf "dist/taskcode-v${VERSION}-${target}.tar.gz" -C extract
           done
           lipo -create \
             -output pkgroot/taskcode \
@@ -175,8 +154,10 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: taskcode-macos-pkg
-          path: release/*
+          name: taskcode-${{ matrix.target }}
+          path: |
+            dist/*
+            release/*
           if-no-files-found: error
 
   windows-installer:
@@ -250,7 +231,7 @@ jobs:
 
   release:
     name: Publish release
-    needs: [build, macos-installer, windows-installer]
+    needs: [build, windows-installer]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
