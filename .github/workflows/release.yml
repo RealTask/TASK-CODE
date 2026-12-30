@@ -333,8 +333,8 @@ jobs:
             irm https://raw.githubusercontent.com/RealTask/Task-Code/main/install.ps1 | iex
             ```
 
-            Native installers: `taskcode-v${{ env.RELEASE_TAG }}-universal-apple-darwin.pkg` (macOS),
-            `taskcode-v${{ env.RELEASE_TAG }}-*-pc-windows-msvc.msi` (Windows),
+            Native installers: `taskcode-${{ env.RELEASE_TAG }}-universal-apple-darwin.pkg` (macOS),
+            `taskcode-${{ env.RELEASE_TAG }}-*-pc-windows-msvc.msi` (Windows),
             `.deb` / `.rpm` / `.apk` (Linux). Package-manager manifests for Homebrew,
             Scoop and Winget are attached as `taskcode.rb`, `taskcode.json` and
             `RealTask.Task-Code.yaml`.
