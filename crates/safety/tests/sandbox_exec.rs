@@ -1,3 +1,5 @@
+#![cfg(unix)]
+
 use std::process::Stdio;
 use taskcode_safety::{Sandbox, SandboxConfig};
 
