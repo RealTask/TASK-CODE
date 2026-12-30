@@ -200,7 +200,8 @@ jobs:
             New-Item -ItemType Directory -Path "release" -Force | Out-Null
             $stageRoot = Join-Path $env:RUNNER_TEMP "taskcode-msi"
             foreach ($target in @("x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc")) {
-              $archive = "artifacts/taskcode-v$version-$target.zip"
+              $archive = (Get-ChildItem -Path artifacts -Recurse -File -Filter "taskcode-v$version-$target.zip" | Select-Object -First 1).FullName
+              if (-not $archive) { throw "missing archive for $target" }
               $extract = Join-Path $stageRoot $target
               New-Item -ItemType Directory -Path $extract -Force | Out-Null
               Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
@@ -244,7 +245,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release
-          find artifacts -maxdepth 1 -type f \
+          find artifacts -type f \
             \( -name '*.tar.gz' -o -name '*.zip' -o -name '*.pkg' -o -name '*.msi' \) \
             -exec mv {} release/ \;
           ls -la release
