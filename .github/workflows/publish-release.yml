@@ -32,12 +32,8 @@ jobs:
           fi
           git config user.name "Real Task"
           git config user.email "shifat290129@gmail.com"
-          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
-            echo "tag $TAG already exists"
-          else
-            git tag -a "$TAG" -m "Release $TAG"
-            git push origin "$TAG"
-          fi
+          git tag -f -a "$TAG" -m "Release $TAG"
+          git push -f origin "refs/tags/$TAG"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
   release:

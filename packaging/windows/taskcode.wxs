@@ -12,7 +12,7 @@
            Version="$(var.Version)"
            Manufacturer="RealTask"
            UpgradeCode="5C0B4E1A-9A3F-4D52-8E6B-1F2C7A9D4B10">
-    <Package InstallerVersion="200"
+    <Package InstallerVersion="405"
              Compressed="yes"
              InstallScope="perUser"
              Description="Fast terminal coding agent" />

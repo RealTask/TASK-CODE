@@ -187,10 +187,24 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $version = $env:RELEASE_TAG.TrimStart('v')
-          $wixBin = Join-Path ${env:ProgramFiles(x86)} "WiX Toolset v3.14\bin"
-          $candle = Join-Path $wixBin "candle.exe"
-          $light = Join-Path $wixBin "light.exe"
-          if (-not (Test-Path $candle)) { throw "WiX candle.exe not found at $candle" }
+          $candle = (Get-Command candle.exe -ErrorAction SilentlyContinue).Source
+          if (-not $candle) {
+            $candidate = Join-Path ${env:ProgramFiles(x86)} "WiX Toolset v3.14\bin\candle.exe"
+            if (Test-Path $candidate) { $candle = $candidate }
+          }
+          if (-not $candle) {
+            choco install wixtoolset -y --no-progress
+            $candle = Join-Path ${env:ProgramFiles(x86)} "WiX Toolset v3.14\bin\candle.exe"
+          }
+          if (-not (Test-Path $candle)) {
+            Write-Output "::error::WiX candle.exe not found"
+            throw "WiX candle.exe not found"
+          }
+          $light = Join-Path (Split-Path $candle) "light.exe"
+          if (-not (Test-Path $light)) {
+            Write-Output "::error::WiX light.exe not found at $light"
+            throw "WiX light.exe not found at $light"
+          }
           New-Item -ItemType Directory -Path "release" -Force | Out-Null
           $stageRoot = Join-Path $env:RUNNER_TEMP "taskcode-msi"
           foreach ($target in @("x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc")) {
@@ -200,11 +214,19 @@ jobs:
             Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
             $sourceDir = Join-Path $extract "taskcode-v$version-$target"
             $obj = Join-Path $extract "taskcode.wixobj"
-            & $candle -nologo "-dVersion=$version" "-dSourceDir=$sourceDir" -out $obj "packaging/windows/taskcode.wxs"
-            if ($LASTEXITCODE -ne 0) { throw "candle failed for $target" }
+            $candleOut = & $candle -nologo "-dVersion=$version" "-dSourceDir=$sourceDir" -out $obj "packaging/windows/taskcode.wxs" 2>&1
+            if ($LASTEXITCODE -ne 0) {
+              Write-Output $candleOut
+              Write-Output "::error::candle failed for $target : $($candleOut -join ' | ')"
+              throw "candle failed for $target"
+            }
             $msi = "release/taskcode-v$version-$target.msi"
-            & $light -nologo -out $msi $obj
-            if ($LASTEXITCODE -ne 0) { throw "light failed for $target" }
+            $lightOut = & $light -nologo -sval -out $msi $obj 2>&1
+            if ($LASTEXITCODE -ne 0) {
+              Write-Output $lightOut
+              Write-Output "::error::light failed for $target : $($lightOut -join ' | ')"
+              throw "light failed for $target"
+            }
           }
           Get-ChildItem release
 
