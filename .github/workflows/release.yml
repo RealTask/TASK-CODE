@@ -54,9 +54,6 @@ jobs:
           - os: macos-15-intel
             target: x86_64-apple-darwin
             musl: false
-          - os: macos-14
-            target: aarch64-apple-darwin
-            musl: false
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             musl: false
@@ -100,6 +97,21 @@ jobs:
           done
           tar -czf "dist/${NAME}.tar.gz" -C dist "${NAME}"
           rm -rf "dist/${NAME}"
+          if [ "${{ matrix.target }}" = "x86_64-apple-darwin" ]; then
+            # Cross-compile Apple Silicon from the Intel runner to avoid arm64 runner capacity issues.
+            rustup target add aarch64-apple-darwin
+            cargo build --release --locked --target aarch64-apple-darwin
+            ARM_NAME="taskcode-v${VERSION}-aarch64-apple-darwin"
+            mkdir -p "dist/${ARM_NAME}/completions"
+            cp "target/aarch64-apple-darwin/release/taskcode" "dist/${ARM_NAME}/taskcode"
+            cp README.md LICENSE config.example.toml install.sh uninstall.sh "dist/${ARM_NAME}/"
+            chmod +x "dist/${ARM_NAME}/taskcode" "dist/${ARM_NAME}/install.sh" "dist/${ARM_NAME}/uninstall.sh"
+            for shell in bash zsh fish elvish; do
+              "target/${{ matrix.target }}/release/taskcode" completions "$shell" > "dist/${ARM_NAME}/completions/taskcode.${shell}"
+            done
+            tar -czf "dist/${ARM_NAME}.tar.gz" -C dist "${ARM_NAME}"
+            rm -rf "dist/${ARM_NAME}"
+          fi
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
@@ -123,7 +135,7 @@ jobs:
   macos-installer:
     name: macOS universal .pkg installer
     needs: build
-    runs-on: macos-14
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
         with:
