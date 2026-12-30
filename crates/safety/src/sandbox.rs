@@ -472,6 +472,10 @@ mod linux {
 
             unsafe {
                 cmd.pre_exec(move || {
+                    // landlock_restrict_self requires CAP_SYS_ADMIN or no_new_privs.
+                    // CI runners and unprivileged users lack CAP_SYS_ADMIN, so opt into
+                    // no_new_privs before installing the ruleset (async-signal-safe).
+                    libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0);
                     let attr = RulesetAttr {
                         handled_access_fs: handled,
                         handled_access_net: handled_net,
@@ -483,7 +487,7 @@ mod linux {
                         0,
                     );
                     if fd < 0 {
-                        return Err(io::Error::last_os_error());
+                        return handle_landlock_error(io::Error::last_os_error());
                     }
                     let ruleset_fd = fd as libc::c_int;
                     for (path, access) in &rules {
@@ -491,7 +495,7 @@ mod linux {
                         if dirfd < 0 {
                             let err = io::Error::last_os_error();
                             libc::close(ruleset_fd);
-                            return Err(err);
+                            return handle_landlock_error(err);
                         }
                         let rule = PathBeneathAttr {
                             allowed_access: *access,
@@ -508,17 +512,26 @@ mod linux {
                         if res < 0 {
                             let err = io::Error::last_os_error();
                             libc::close(ruleset_fd);
-                            return Err(err);
+                            return handle_landlock_error(err);
                         }
                     }
                     let res = libc::syscall(libc::SYS_landlock_restrict_self, ruleset_fd, 0);
                     libc::close(ruleset_fd);
                     if res < 0 {
-                        return Err(io::Error::last_os_error());
+                        return handle_landlock_error(io::Error::last_os_error());
                     }
                     Ok(())
                 });
             }
+        }
+    }
+
+    /// Landlock is unavailable on some kernels/container runtimes. Fall back to the
+    /// policy sandbox instead of failing to spawn the command altogether.
+    fn handle_landlock_error(err: io::Error) -> io::Result<()> {
+        match err.raw_os_error() {
+            Some(libc::EPERM | libc::EOPNOTSUPP | libc::ENOSYS) => Ok(()),
+            _ => Err(err),
         }
     }
 }
