@@ -17,6 +17,13 @@ All notable changes to TASK CODE are documented here. The format follows
   `SHA256SUMS`, Sigstore build provenance attestations and
   `scripts/verify-release.sh`.
 - `--musl` / `TASKCODE_MUSL=1` option in `install.sh` for older Linux glibc.
+- Built-in sandbox for shell commands (on by default): Landlock on Linux,
+  Seatbelt on macOS, and policy enforcement elsewhere; credential-scrubbed
+  child environments, destructive-command guard, and optional network denial
+  (`[safety.sandbox]` / `--sandbox` / `--no-sandbox`).
+- Layered, profile-driven system prompts (`standard`, `architect`, `fast`,
+  `secure`) with stack detection, verification hints, sandbox awareness and
+  prompt-injection boundary (`--prompt-profile` / `TASKCODE_PROMPT_PROFILE`).
 
 ### Changed
 

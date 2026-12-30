@@ -8,22 +8,21 @@ use std::fs::{self, OpenOptions};
 use std::path::PathBuf;
 use std::process::Stdio;
 use std::time::Duration;
-use taskcode_safety::{redact_secrets, Permission};
+use taskcode_safety::{redact_secrets, Permission, Sandbox};
 
-/// Build the platform shell command: PowerShell on Windows, bash elsewhere.
-pub fn shell_command(command: &str) -> tokio::process::Command {
+/// Build the platform shell command with the built-in sandbox applied.
+pub fn shell_command(
+    ctx: &ToolContext,
+    command: &str,
+) -> Result<tokio::process::Command, ToolError> {
+    let sandbox = Sandbox::new(ctx.sandbox.clone(), &ctx.root);
+    sandbox.check_command(command).map_err(ToolError::msg)?;
     #[cfg(windows)]
-    {
-        let mut cmd = tokio::process::Command::new("powershell");
-        cmd.args(["-NoProfile", "-Command", command]);
-        cmd
-    }
+    let (program, args) = ("powershell", vec!["-NoProfile", "-Command", command]);
     #[cfg(not(windows))]
-    {
-        let mut cmd = tokio::process::Command::new("bash");
-        cmd.args(["-lc", command]);
-        cmd
-    }
+    let (program, args) = ("bash", vec!["-lc", command]);
+    let std_cmd = sandbox.build_command(&ctx.root, program, &args);
+    Ok(tokio::process::Command::from(std_cmd))
 }
 
 /// Run a command in the project root with a timeout and capped output.
@@ -32,13 +31,11 @@ pub async fn run_shell(
     command: &str,
     timeout_ms: u64,
 ) -> Result<(Option<i32>, String), ToolError> {
-    let mut cmd = shell_command(command);
-    cmd.current_dir(&ctx.root)
-        .stdin(Stdio::null())
+    let mut cmd = shell_command(ctx, command)?;
+    cmd.stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .kill_on_drop(true)
-        .env("TASKCODE", "1");
+        .kill_on_drop(true);
     let child = cmd
         .spawn()
         .map_err(|e| ToolError::msg(format!("failed to start command: {e}")))?;
@@ -171,13 +168,11 @@ impl Tool for BgStartTool {
         let err_log = log
             .try_clone()
             .map_err(|e| ToolError::msg(format!("cannot clone log handle: {e}")))?;
-        let mut cmd = shell_command(command);
-        cmd.current_dir(&ctx.root)
-            .stdin(Stdio::null())
+        let mut cmd = shell_command(ctx, command)?;
+        cmd.stdin(Stdio::null())
             .stdout(Stdio::from(log))
             .stderr(Stdio::from(err_log))
-            .kill_on_drop(false)
-            .env("TASKCODE", "1");
+            .kill_on_drop(false);
         let child = cmd
             .spawn()
             .map_err(|e| ToolError::msg(format!("failed to start background command: {e}")))?;

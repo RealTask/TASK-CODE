@@ -130,12 +130,26 @@ pub fn run(root: &Path, config: &Config) -> Result<i32> {
             config.safety.mode.description()
         ),
     );
-    let sandbox = taskcode_safety::detect_sandbox();
+    let sandbox = taskcode_safety::SandboxStatus::from_config(
+        &config.safety.sandbox.to_safety_config(),
+        root,
+    );
     row(
         sandbox.active,
         true,
         "sandbox",
         &format!("{}: {}", sandbox.kind, sandbox.detail),
+    );
+    row(
+        true,
+        false,
+        "prompt",
+        &format!(
+            "profile {} — {}",
+            config.agent.prompt_profile,
+            taskcode_core::prompts::PromptProfile::parse(&config.agent.prompt_profile)
+                .description()
+        ),
     );
     row(
         true,

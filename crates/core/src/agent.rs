@@ -6,7 +6,7 @@ use crate::extra_tools::{LoadSkillTool, MemoryTool, SpawnSubagentTool};
 use crate::hooks::{HookEvent, Hooks};
 use crate::mcp_tools::{register_mcp_tools, McpManager};
 use crate::memory::load_memory;
-use crate::prompts::build_system_prompt;
+use crate::prompts::{build_system_prompt, PromptContext, PromptProfile};
 use crate::session::Session;
 use futures_util::future::join_all;
 use serde_json::{json, Value};
@@ -223,13 +223,21 @@ impl Agent {
         let mut ctx = ToolContext::new(root.clone(), policy.clone());
         ctx.output_limit = config.tools.output_limit;
         ctx.bash_timeout_ms = config.tools.bash_timeout_ms;
+        ctx.sandbox = config.safety.sandbox.to_safety_config();
         ctx.web_search = config.web_search_config();
         let ctx = Arc::new(ctx);
 
         let skills = Arc::new(SkillRegistry::load(&root));
         let commands = Arc::new(CommandRegistry::load(&root));
         let memory = load_memory(&root);
-        let system_prompt = build_system_prompt(&root, &skills, config.safety.mode, &memory);
+        let system_prompt = build_system_prompt(&PromptContext {
+            root: &root,
+            skills: &skills,
+            mode: config.safety.mode,
+            memory: &memory,
+            profile: PromptProfile::parse(&config.agent.prompt_profile),
+            sandbox: &ctx.sandbox,
+        });
 
         let mcp = Arc::new(tokio::sync::Mutex::new(manager));
         let mut registry = builtin_registry();
@@ -344,8 +352,14 @@ impl Agent {
     /// Rebuild the system prompt after memory, skills or mode changes.
     pub fn refresh_system_prompt(&mut self) {
         let memory = load_memory(&self.root);
-        self.system_prompt =
-            build_system_prompt(&self.root, &self.skills, self.policy.mode, &memory);
+        self.system_prompt = build_system_prompt(&PromptContext {
+            root: &self.root,
+            skills: &self.skills,
+            mode: self.policy.mode,
+            memory: &memory,
+            profile: PromptProfile::parse(&self.config.agent.prompt_profile),
+            sandbox: &self.ctx.sandbox,
+        });
     }
 
     /// Switch model at runtime by rebuilding the provider from the current config.

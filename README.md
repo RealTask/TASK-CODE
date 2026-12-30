@@ -262,6 +262,9 @@ Options:
       --json               newline-delimited JSON events (implies headless)
       --resume [<ID>]      resume the latest or a specific session
       --mode <MODE>        plan | ask | auto-edit | full-auto
+      --sandbox            enable the built-in sandbox (default on)
+      --no-sandbox         disable the built-in sandbox
+      --prompt-profile <P> standard | architect | fast | secure
       --model <NAME>       override model
       --provider <KIND>    anthropic | openai | openrouter | deepseek | gemini | ...
       --theme <NAME>       dark | light | warm | neon | mono
@@ -376,7 +379,25 @@ Permission modes:
 - Approval prompts show the tool, a summary, the reason and the arguments: `[y] approve`, `[a] always`, `[n] deny`.
 - File, web and tool content is treated as data, never as instructions (stated in the system prompt and enforced by the approval gate).
 - Secrets are redacted from output.
-- **OS sandbox:** TASK CODE does not implement kernel sandboxing itself. It detects whether it runs inside a Landlock/Seatbelt wrapper (`TASKCODE_SANDBOX=landlock|seatbelt`) and reports it in `taskcode doctor` and the status area. Without a wrapper it reports that no sandbox is active — command filters are not a sandbox.
+- **Built-in sandbox (on by default):** every spawned shell command is confined by TASK CODE itself.
+  - Linux: **Landlock** restricts writes to the project root, temporary directory, `~/.taskcode` and package-manager build caches; optional TCP network denial (`restrict_network = true`) on kernels supporting Landlock ABI 4+.
+  - macOS: a generated **Seatbelt** profile applied via `sandbox-exec` with the same write boundaries.
+  - Other platforms: policy sandbox (project-scoped cwd, credential-scrubbed environment, destructive-command guard, timeouts).
+  - Destructive commands (`rm -rf /`, `sudo`, `mkfs`, `dd of=/dev/...`, `format`, shutdown) are blocked outright; child processes lose `API_KEY`/`TOKEN`/`SECRET`/`PASSWORD` environment variables.
+  - Configure in `[safety.sandbox]` or use `--sandbox` / `--no-sandbox` and `TASKCODE_BUILTIN_SANDBOX=0`. `taskcode doctor` reports the active enforcement kind. External Landlock/Seatbelt wrappers (`TASKCODE_SANDBOX=landlock|seatbelt`) remain recognised.
+
+### Advanced system prompts
+
+The system prompt is layered: operating contract, detected stack and verification hints, execution protocol, tool discipline, engineering standards, prompt-injection boundary, failure recovery, live permission mode and sandbox status, plus `TASKCODE.md` rules, skills and project memory.
+
+Choose a profile with `--prompt-profile`, `[agent] prompt_profile`, or `TASKCODE_PROMPT_PROFILE`:
+
+| Profile | Behaviour |
+| --- | --- |
+| `standard` (default) | Balanced exploration, focused edits, proportional verification |
+| `architect` | Design-first: module/data-flow map, contracts, trade-offs, edge cases and migration notes |
+| `fast` | Shortest safe path, minimal exploration, terse report |
+| `secure` | Threat boundaries, injection and secret hygiene, least privilege, negative-path tests |
 
 ---
 
@@ -434,7 +455,7 @@ crates/
   core/    agent loop, loops, subagents, context, sessions, budget, hooks, memory, prompts, config, custom commands, MCP adapters
   llm/     Provider trait, presets, Anthropic, OpenAI-compatible, Ollama, SSE parser, mock provider
   tools/   Tool trait, registry and all built-in tools
-  safety/  permission modes, destructive-command detection, redaction, checkpoints, sandbox detection
+  safety/  permission modes, destructive-command detection, redaction, checkpoints, built-in sandbox
   skills/  skill loader/registry and 10 built-in SKILL.md files
   mcp/     stdio MCP client
   tui/     ratatui UI: state, Markdown renderer, key handling, themes, animations
@@ -490,7 +511,7 @@ directory locally.
 ### Known limits
 
 - Highlighting uses terminal colours and simple Markdown styling; `syntect` and `tree-sitter` are not wired in yet, and `find_symbol` uses a declaration-pattern search instead of a parser.
-- OS sandboxing is detected, not enforced (see Safety).
+- The built-in sandbox enforces command confinement (Landlock on Linux, Seatbelt on macOS, policy elsewhere; see Safety).
 - `grep` uses the `regex` crate over files walked with `ignore`, not `grep-searcher`.
 - Keyless `web_search` uses DuckDuckGo's HTML endpoint; if it changes markup, configure Brave or Tavily under `[web_search]`.
 

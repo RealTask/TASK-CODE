@@ -45,6 +45,15 @@ async fn run(args: Args) -> anyhow::Result<i32> {
             anyhow::anyhow!("unknown mode `{mode}` (use plan, ask, auto-edit or full-auto)")
         })?;
     }
+    if args.sandbox {
+        config.safety.sandbox.enabled = true;
+    }
+    if args.no_sandbox {
+        config.safety.sandbox.enabled = false;
+    }
+    if let Some(profile) = &args.prompt_profile {
+        config.agent.prompt_profile = profile.to_ascii_lowercase();
+    }
     if let Some(model) = &args.model {
         config.provider.model = model.clone();
     }
@@ -88,6 +97,8 @@ async fn run(args: Args) -> anyhow::Result<i32> {
                 println!("base url:       {}", config.provider.base_url_or_default());
                 println!("api key env:    {}", config.provider.api_key_env_name());
                 println!("mode:           {}", config.safety.mode.as_str());
+                println!("sandbox:        {}", config.safety.sandbox.enabled);
+                println!("prompt profile: {}", config.agent.prompt_profile);
                 println!("theme:          {}", config.ui.theme);
                 Ok(0)
             }

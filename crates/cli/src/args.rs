@@ -28,6 +28,18 @@ pub struct Args {
     #[arg(long)]
     pub mode: Option<String>,
 
+    /// Enable the built-in sandbox for shell commands (default on).
+    #[arg(long, overrides_with = "no_sandbox")]
+    pub sandbox: bool,
+
+    /// Disable the built-in sandbox for shell commands.
+    #[arg(long, overrides_with = "sandbox")]
+    pub no_sandbox: bool,
+
+    /// System prompt profile: standard, architect, fast, secure.
+    #[arg(long)]
+    pub prompt_profile: Option<String>,
+
     /// Model name (overrides config).
     #[arg(long)]
     pub model: Option<String>,

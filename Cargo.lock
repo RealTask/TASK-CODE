@@ -1801,6 +1801,7 @@ name = "taskcode-safety"
 version = "0.2.0"
 dependencies = [
  "anyhow",
+ "libc",
  "regex",
  "serde",
  "serde_json",

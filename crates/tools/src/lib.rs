@@ -109,6 +109,7 @@ pub struct ToolContext {
     pub cancel: Arc<Mutex<CancellationToken>>,
     pub output_limit: usize,
     pub bash_timeout_ms: u64,
+    pub sandbox: taskcode_safety::SandboxConfig,
     pub ask: Option<AskCallback>,
     pub web_search: Option<WebSearchConfig>,
 }
@@ -134,6 +135,7 @@ impl ToolContext {
             cancel: Arc::new(Mutex::new(CancellationToken::new())),
             output_limit: 30_000,
             bash_timeout_ms: 120_000,
+            sandbox: taskcode_safety::SandboxConfig::default(),
             ask: None,
             web_search: None,
         }

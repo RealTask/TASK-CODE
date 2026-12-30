@@ -82,6 +82,8 @@ pub struct AgentSection {
     pub max_verify_rounds: u32,
     /// Hard cap for `/loop`, `/goal`, `/fix` and `/review-loop`.
     pub loop_max_rounds: u32,
+    /// System prompt profile: `standard`, `architect`, `fast` or `secure`.
+    pub prompt_profile: String,
 }
 
 impl Default for AgentSection {
@@ -94,6 +96,39 @@ impl Default for AgentSection {
             verify_after_edits: true,
             max_verify_rounds: 2,
             loop_max_rounds: 10,
+            prompt_profile: "standard".into(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SandboxSection {
+    /// Enable the built-in sandbox for shell commands (default true).
+    pub enabled: bool,
+    /// Restrict TCP bind/connect at the OS level where supported (default false).
+    pub restrict_network: bool,
+    /// Strip credential-like environment variables from child commands (default true).
+    pub scrub_env: bool,
+}
+
+impl Default for SandboxSection {
+    fn default() -> Self {
+        let cfg = taskcode_safety::SandboxConfig::default();
+        Self {
+            enabled: cfg.enabled,
+            restrict_network: cfg.restrict_network,
+            scrub_env: cfg.scrub_env,
+        }
+    }
+}
+
+impl SandboxSection {
+    pub fn to_safety_config(&self) -> taskcode_safety::SandboxConfig {
+        taskcode_safety::SandboxConfig {
+            enabled: self.enabled,
+            restrict_network: self.restrict_network,
+            scrub_env: self.scrub_env,
         }
     }
 }
@@ -102,11 +137,15 @@ impl Default for AgentSection {
 #[serde(default)]
 pub struct SafetySection {
     pub mode: Mode,
+    pub sandbox: SandboxSection,
 }
 
 impl Default for SafetySection {
     fn default() -> Self {
-        Self { mode: Mode::Ask }
+        Self {
+            mode: Mode::Ask,
+            sandbox: SandboxSection::default(),
+        }
     }
 }
 
@@ -296,6 +335,25 @@ impl Config {
                 self.safety.mode = m;
             }
         }
+        if let Ok(v) = std::env::var("TASKCODE_BUILTIN_SANDBOX") {
+            match v.trim().to_ascii_lowercase().as_str() {
+                "0" | "off" | "false" | "none" => self.safety.sandbox.enabled = false,
+                "1" | "on" | "true" => self.safety.sandbox.enabled = true,
+                _ => {}
+            }
+        }
+        if let Ok(v) = std::env::var("TASKCODE_SANDBOX_NETWORK") {
+            match v.trim().to_ascii_lowercase().as_str() {
+                "0" | "off" | "false" => self.safety.sandbox.restrict_network = false,
+                "1" | "on" | "true" => self.safety.sandbox.restrict_network = true,
+                _ => {}
+            }
+        }
+        if let Ok(v) = std::env::var("TASKCODE_PROMPT_PROFILE") {
+            if !v.trim().is_empty() {
+                self.agent.prompt_profile = v.trim().to_ascii_lowercase();
+            }
+        }
         if let Ok(v) = std::env::var("TASKCODE_THEME") {
             if !v.trim().is_empty() {
                 self.ui.theme = v;
@@ -414,6 +472,10 @@ mod tests {
         assert_eq!(cfg.provider.kind, "anthropic");
         assert_eq!(cfg.safety.mode, Mode::Ask);
         assert_eq!(cfg.tools.output_limit, 30_000);
+        assert_eq!(cfg.agent.prompt_profile, "standard");
+        assert!(cfg.safety.sandbox.enabled);
+        assert!(cfg.safety.sandbox.scrub_env);
+        assert!(!cfg.safety.sandbox.restrict_network);
         assert!(cfg.ui.anim);
     }
 
@@ -437,6 +499,23 @@ mod tests {
         );
         assert_eq!(cfg.safety.mode, Mode::AutoEdit);
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn parses_prompt_profile_and_sandbox_section() {
+        let value: toml::Value = toml::from_str(
+            "[agent]\nprompt_profile = \"architect\"\n\n[safety.sandbox]\nenabled = false\nrestrict_network = true\nscrub_env = false\n",
+        )
+        .unwrap();
+        let mut cfg = Config::default();
+        cfg.apply_value(value).unwrap();
+        assert_eq!(cfg.agent.prompt_profile, "architect");
+        assert!(!cfg.safety.sandbox.enabled);
+        assert!(cfg.safety.sandbox.restrict_network);
+        assert!(!cfg.safety.sandbox.scrub_env);
+        let safety = cfg.safety.sandbox.to_safety_config();
+        assert!(!safety.enabled);
+        assert!(safety.restrict_network);
     }
 
     #[test]
