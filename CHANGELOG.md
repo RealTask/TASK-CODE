@@ -6,6 +6,8 @@ All notable changes to TASK CODE are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
 ### Added
 
 - Full cross-platform release matrix: 8 build targets covering Linux
@@ -32,6 +34,10 @@ All notable changes to TASK CODE are documented here. The format follows
   URL, model, key env, context window and costs; the TUI now starts with a
   placeholder provider when nothing is configured so `/provider` can be used
   on first run.
+
+### Changed
+
+- Workspace version bumped to 0.3.0.
 
 ### Changed
 
