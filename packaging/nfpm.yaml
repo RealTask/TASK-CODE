@@ -16,11 +16,6 @@ description: |
   TASK CODE is a fast terminal coding agent written in Rust. It reads a
   codebase, plans, edits files, runs commands, verifies its work and repeats
   until the task is done.
-keywords:
-  - ai
-  - coding-agent
-  - cli
-  - terminal
 contents:
   - src: ./dist/taskcode
     dst: /usr/bin/taskcode
