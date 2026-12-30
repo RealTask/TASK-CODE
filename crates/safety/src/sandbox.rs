@@ -177,7 +177,14 @@ impl Sandbox {
         if let Some(cache) = env::var_os("XDG_CACHE_HOME") {
             writable.push(PathBuf::from(cache));
         }
+        // Resolve symlinked paths (for example /var -> /private/var on macOS)
+        // so OS sandbox rules match the real path of every writable root.
+        let writable = writable
+            .into_iter()
+            .map(|p| std::fs::canonicalize(&p).unwrap_or(p))
+            .collect::<Vec<_>>();
         let mut seen = std::collections::BTreeSet::new();
+        let mut writable = writable;
         writable.retain(|p| seen.insert(p.clone()));
         Self {
             config,
