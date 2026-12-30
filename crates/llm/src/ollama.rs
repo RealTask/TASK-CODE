@@ -1,5 +1,5 @@
 use crate::openai::OpenAiProvider;
-use crate::provider::{LlmError, Provider};
+use crate::provider::{api_model, LlmError, Provider};
 use crate::types::{Completion, CompletionRequest, StreamEvent};
 use async_trait::async_trait;
 
@@ -15,7 +15,8 @@ impl OllamaProvider {
         let model = model.into();
         let base = base_url.unwrap_or_else(|| "http://localhost:11434/v1".to_string());
         Ok(Self {
-            inner: OpenAiProvider::new("ollama", model.clone(), Some(base))?,
+            inner: OpenAiProvider::new("ollama", model.clone(), Some(base))?
+                .with_api_model(api_model("ollama", &model)),
             model,
         })
     }

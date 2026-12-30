@@ -27,7 +27,7 @@ impl Default for ProviderSection {
     fn default() -> Self {
         Self {
             kind: "anthropic".into(),
-            model: "claude-sonnet-4-5".into(),
+            model: taskcode_llm::DEFAULT_MODEL.into(),
             base_url: None,
             api_key_env: None,
             max_tokens: 8192,

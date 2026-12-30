@@ -22,7 +22,7 @@ fn render(app: &App, w: u16, h: u16) -> String {
 
 fn base() -> App {
     let status = StatusInfo {
-        model: "claude-sonnet-4-5".into(),
+        model: "taskcode-default".into(),
         mode: Mode::Ask,
         context_pct: 38,
         input_tokens: 18420,

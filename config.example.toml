@@ -6,7 +6,7 @@
 # mistral, xai, together, fireworks, perplexity, cerebras, ollama, mock.
 # "openai-compatible" is accepted as an alias for openai with your own base_url.
 kind = "anthropic"
-model = "claude-sonnet-4-5"
+model = "taskcode-default"          # neutral alias; resolves to the provider's default model
 # base_url = "https://api.openai.com/v1"     # optional override
 # api_key_env = "ANTHROPIC_API_KEY"          # optional override; defaults per preset
 max_tokens = 8192

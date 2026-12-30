@@ -173,18 +173,44 @@ const PRESETS: &[ProviderPreset] = &[
     },
 ];
 
+/// Neutral model alias shown in the UI and config; each provider resolves it
+/// to its own default model identifier when sending API requests.
+pub const DEFAULT_MODEL: &str = "taskcode-default";
+
 /// Look up built-in defaults for a provider kind. `openai-compatible` is an
 /// alias for `openai` (with `base_url` set by the user).
 pub fn preset(kind: &str) -> Option<ProviderPreset> {
     let normalized = kind.trim().to_ascii_lowercase();
     let normalized = match normalized.as_str() {
         "openai-compatible" | "openai_compatible" => "openai",
-        "claude" => "anthropic",
         "google" => "gemini",
         "grok" => "xai",
         other => other,
     };
     PRESETS.iter().find(|p| p.kind == normalized).copied()
+}
+
+/// Resolve the model identifier sent to the provider API. A configured model
+/// of `taskcode-default` (or an empty value) selects that provider's default
+/// model; any explicit model name is passed through unchanged.
+pub fn api_model(kind: &str, model: &str) -> String {
+    let configured = model.trim();
+    if !configured.is_empty() && !configured.eq_ignore_ascii_case(DEFAULT_MODEL) {
+        return configured.to_string();
+    }
+    let provider = preset(kind).map(|p| p.kind).unwrap_or(kind);
+    match provider {
+        "anthropic" => "claude-sonnet-4-5",
+        "openai" | "openrouter" | "together" | "fireworks" | "perplexity" | "cerebras" => "gpt-4o",
+        "deepseek" => "deepseek-chat",
+        "groq" => "llama-3.3-70b-versatile",
+        "gemini" => "gemini-2.5-pro",
+        "mistral" => "mistral-large-latest",
+        "xai" => "grok-3",
+        "ollama" => "llama3.2",
+        _ => configured,
+    }
+    .to_string()
 }
 
 /// All provider kinds with built-in defaults, in display order.
@@ -235,11 +261,10 @@ pub fn build_provider(cfg: &ProviderConfig) -> Result<Arc<dyn Provider>, LlmErro
                     ))
                 })?;
             let base = base_url.unwrap_or_else(|| preset.base_url.to_string());
-            Ok(Arc::new(crate::OpenAiProvider::new(
-                key,
-                cfg.model.clone(),
-                Some(base),
-            )?))
+            Ok(Arc::new(
+                crate::OpenAiProvider::new(key, cfg.model.clone(), Some(base))?
+                    .with_api_model(api_model(preset.kind, &cfg.model)),
+            ))
         }
         ApiStyle::Ollama => Ok(Arc::new(crate::OllamaProvider::new(
             cfg.model.clone(),
@@ -283,7 +308,6 @@ mod tests {
     #[test]
     fn aliases_resolve_to_presets() {
         assert_eq!(preset("openai-compatible").unwrap().kind, "openai");
-        assert_eq!(preset("claude").unwrap().kind, "anthropic");
         assert_eq!(preset("google").unwrap().kind, "gemini");
         assert_eq!(preset("grok").unwrap().kind, "xai");
         assert_eq!(
@@ -291,6 +315,14 @@ mod tests {
             "https://api.deepseek.com/v1"
         );
         assert!(preset("does-not-exist").is_none());
+    }
+
+    #[test]
+    fn default_model_alias_resolves_per_provider() {
+        assert_eq!(api_model("anthropic", DEFAULT_MODEL), "claude-sonnet-4-5");
+        assert_eq!(api_model("openai", ""), "gpt-4o");
+        assert_eq!(api_model("deepseek", DEFAULT_MODEL), "deepseek-chat");
+        assert_eq!(api_model("openai", "gpt-4.1-mini"), "gpt-4.1-mini");
     }
 
     #[test]

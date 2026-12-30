@@ -1,4 +1,4 @@
-use crate::provider::{http_client, LlmError, Provider};
+use crate::provider::{api_model, http_client, LlmError, Provider};
 use crate::stream::SseParser;
 use crate::types::*;
 use async_trait::async_trait;
@@ -12,6 +12,7 @@ pub struct OpenAiProvider {
     client: reqwest::Client,
     api_key: String,
     model: String,
+    api_model: String,
     base_url: String,
 }
 
@@ -21,10 +22,13 @@ impl OpenAiProvider {
         model: impl Into<String>,
         base_url: Option<String>,
     ) -> Result<Self, LlmError> {
+        let model = model.into();
+        let api_model = api_model("openai", &model);
         Ok(Self {
             client: http_client()?,
             api_key: api_key.into(),
-            model: model.into(),
+            model,
+            api_model,
             base_url: base_url
                 .unwrap_or_else(|| DEFAULT_BASE.to_string())
                 .trim_end_matches('/')
@@ -32,11 +36,17 @@ impl OpenAiProvider {
         })
     }
 
+    /// Override the API model identifier while keeping the configured display name.
+    pub fn with_api_model(mut self, api_model: impl Into<String>) -> Self {
+        self.api_model = api_model.into();
+        self
+    }
+
     fn build_body(&self, req: &CompletionRequest) -> Value {
         let mut messages = vec![json!({"role": "system", "content": req.system})];
         messages.extend(convert_messages(&req.messages));
         let mut body = json!({
-            "model": if req.model.is_empty() { &self.model } else { &req.model },
+            "model": if req.model.is_empty() { &self.api_model } else { &req.model },
             "messages": messages,
             "stream": true,
             "stream_options": {"include_usage": true},

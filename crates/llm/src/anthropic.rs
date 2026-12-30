@@ -1,4 +1,4 @@
-use crate::provider::{http_client, LlmError, Provider};
+use crate::provider::{api_model, http_client, LlmError, Provider};
 use crate::stream::SseParser;
 use crate::types::*;
 use async_trait::async_trait;
@@ -13,6 +13,7 @@ pub struct AnthropicProvider {
     client: reqwest::Client,
     api_key: String,
     model: String,
+    api_model: String,
     base_url: String,
 }
 
@@ -22,10 +23,13 @@ impl AnthropicProvider {
         model: impl Into<String>,
         base_url: Option<String>,
     ) -> Result<Self, LlmError> {
+        let model = model.into();
+        let api_model = api_model("anthropic", &model);
         Ok(Self {
             client: http_client()?,
             api_key: api_key.into(),
-            model: model.into(),
+            model,
+            api_model,
             base_url: base_url
                 .unwrap_or_else(|| DEFAULT_BASE.to_string())
                 .trim_end_matches('/')
@@ -35,7 +39,7 @@ impl AnthropicProvider {
 
     fn build_body(&self, req: &CompletionRequest) -> Value {
         let mut body = json!({
-            "model": if req.model.is_empty() { &self.model } else { &req.model },
+            "model": if req.model.is_empty() { &self.api_model } else { &req.model },
             "max_tokens": req.max_tokens,
             "stream": true,
             "system": [{"type": "text", "text": req.system, "cache_control": {"type": "ephemeral"}}],
@@ -306,9 +310,8 @@ mod tests {
 
     #[test]
     fn builds_request_body_with_tools_and_caching() {
-        let p = AnthropicProvider::new("k", "claude-sonnet-4-5", None).unwrap();
-        let mut req =
-            CompletionRequest::new("claude-sonnet-4-5", "sys", vec![Message::user_text("hi")]);
+        let p = AnthropicProvider::new("k", "test-model", None).unwrap();
+        let mut req = CompletionRequest::new("test-model", "sys", vec![Message::user_text("hi")]);
         req.tools.push(ToolSpec {
             name: "t".into(),
             description: "d".into(),

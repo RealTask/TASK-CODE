@@ -101,7 +101,7 @@ fn draw_boot(frame: &mut Frame, app: &App, palette: &Palette, area: Rect) {
     let mut lines: Vec<Line> = logo;
     lines.push(Line::from(""));
     lines.push(Line::from(Span::styled(
-        "TASK CODE  —  terminal coding agent",
+        "TASK CODE",
         Style::default().fg(palette.fg).add_modifier(Modifier::BOLD),
     )));
     lines.push(Line::from(Span::styled(
@@ -137,7 +137,7 @@ fn draw_header(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
                     Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
                 ),
                 Span::styled(
-                    "taskcode",
+                    "TASK CODE",
                     Style::default().fg(p.fg).add_modifier(Modifier::BOLD),
                 ),
             ])),
@@ -190,7 +190,7 @@ fn draw_header(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
             Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
         ),
         Span::styled(
-            "taskcode",
+            "TASK CODE",
             Style::default().fg(p.fg).add_modifier(Modifier::BOLD),
         ),
     ];
@@ -1260,7 +1260,7 @@ mod tests {
     #[test]
     fn renders_welcome_header_and_hints() {
         let out = render(|_| {});
-        assert!(out.contains("taskcode"));
+        assert!(out.contains("TASK CODE"));
         assert!(out.contains("Ask TASK CODE"));
         assert!(out.contains("Message"));
         assert!(out.contains("send"));
