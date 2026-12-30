@@ -10,6 +10,12 @@ on:
         description: "Release tag to build and publish (for example v0.2.0)"
         required: true
         type: string
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag to build and publish (for example v0.2.0)"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -19,10 +25,10 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
-  RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+  RELEASE_TAG: ${{ inputs.tag || github.event.inputs.tag || github.ref_name }}
 
 concurrency:
-  group: release-${{ github.ref_name }}
+  group: release-${{ inputs.tag || github.event.inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:

@@ -195,7 +195,7 @@ fn replace_current_binary(new_binary: &[u8], exe: &Path) -> Result<()> {
             let _ = fs::remove_file(&staged);
             return Err(e).with_context(|| format!("replace {}", exe.display()));
         }
-        return Ok(());
+        Ok(())
     }
     #[cfg(not(windows))]
     {
