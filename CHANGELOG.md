@@ -6,8 +6,21 @@ All notable changes to TASK CODE are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
 ### Added
 
+- Claude Code-style file tool cards: `Write(path)` / `Update(path)` with an
+  animated line-by-line diff reveal, progress bar while writing, `+N -M`
+  stats, colored diff lines with line numbers, and a full diff in the tool
+  inspector.
+- Approval prompts for `write_file` / `edit_file` / `multi_edit` now show a
+  colored diff preview instead of raw JSON.
+- Animated thinking glyph (`· ✢ ✱ ✶ ✻ ✽`) with streamed character count and
+  elapsed time in the busy line.
+- `!command` composer mode to run a shell command directly through the
+  sandbox without a model turn.
+- `/export [path]` to export the conversation to a Markdown file.
 - Four new built-in skills: `api-design`, `performance`, `migration` and
   `release`; all 14 built-in skills were rewritten as structured playbooks
   with when-to-use guidance, workflow steps, rules and expected output.
@@ -30,18 +43,9 @@ All notable changes to TASK CODE are documented here. The format follows
   and alternatives; `todo_write` rejects empty items and more than one
   `in_progress` task; skill registry tags user/project overrides in the prompt
   and renders source/path in loaded skill text.
-
-- Claude Code-style file tool cards: `Write(path)` / `Update(path)` with an
-  animated line-by-line diff reveal, progress bar while writing, `+N -M`
-  stats, colored diff lines with line numbers, and a full diff in the tool
-  inspector.
-- Approval prompts for `write_file` / `edit_file` / `multi_edit` now show a
-  colored diff preview instead of raw JSON.
-- Animated thinking glyph (`· ✢ ✱ ✶ ✻ ✽`) with streamed character count and
-  elapsed time in the busy line.
-- `!command` composer mode to run a shell command directly through the
-  sandbox without a model turn.
-- `/export [path]` to export the conversation to a Markdown file.
+- Replaced emoji-presentation glyphs (`⚠`, `✳`, `⏺`) with plain text symbols
+  in the TUI and screenshots.
+- Workspace version bumped to 0.4.0.
 
 ## [0.3.0] - 2026-12-30
 
