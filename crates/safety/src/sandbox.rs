@@ -315,7 +315,9 @@ fn wrap_seatbelt(
     let profile = seatbelt_profile(root, config);
     let dir = env::temp_dir().join("taskcode-sandbox");
     let _ = std::fs::create_dir_all(&dir);
-    let path = dir.join(format!("taskcode-{}.sb", std::process::id()));
+    static NEXT_PROFILE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let seq = NEXT_PROFILE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let path = dir.join(format!("taskcode-{}-{seq}.sb", std::process::id()));
     if std::fs::write(&path, profile).is_err() {
         return cmd;
     }
@@ -342,13 +344,14 @@ fn seatbelt_profile(root: &Path, config: &SandboxConfig) -> String {
     let mut out = String::from(
         "(version 1)\n\
          (deny default)\n\
-         (allow process*)\n\
+         (allow process-exec)\n\
+         (allow process-fork)\n\
+         (allow signal)\n\
          (allow file-read*)\n\
-         (allow file-metadata-read*)\n\
+         (allow file-read-metadata)\n\
          (allow sysctl-read)\n\
          (allow mach-lookup)\n\
-         (allow user-preference-read)\n\
-         (allow local-network)\n",
+         (allow user-preference-read)\n",
     );
     for dir in &Sandbox::new(config.clone(), root).writable_roots {
         out.push_str(&format!(
@@ -356,6 +359,7 @@ fn seatbelt_profile(root: &Path, config: &SandboxConfig) -> String {
             sb_quote(dir)
         ));
     }
+    out.push_str("(allow file-write* (literal \"/dev/null\"))\n");
     if config.restrict_network {
         out.push_str("(deny network*)\n");
     } else {
