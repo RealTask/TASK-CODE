@@ -574,12 +574,14 @@ mod tests {
 
     #[test]
     fn writable_roots_include_project_and_temp() {
-        let sb = Sandbox::new(SandboxConfig::default(), Path::new("/tmp/taskcode-proj"));
+        let root = Path::new("/tmp/taskcode-proj");
+        let sb = Sandbox::new(SandboxConfig::default(), root);
+        let canon = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+        assert!(sb.writable_roots.iter().any(|p| *p == canon(root)));
         assert!(sb
             .writable_roots
             .iter()
-            .any(|p| p == Path::new("/tmp/taskcode-proj")));
-        assert!(sb.writable_roots.contains(&env::temp_dir()));
+            .any(|p| *p == canon(&env::temp_dir())));
     }
 
     #[test]
