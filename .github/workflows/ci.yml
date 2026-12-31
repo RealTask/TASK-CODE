@@ -33,7 +33,12 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
-        run: cargo test --workspace --locked
+        run: |
+          cargo test --workspace --locked > /tmp/tc-test.log 2>&1
+          rc=$?
+          grep -E "FAILED|panicked|error\[|assertion" /tmp/tc-test.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          cat /tmp/tc-test.log
+          exit $rc
       - name: Build release
         run: cargo build --workspace --release --locked
 
