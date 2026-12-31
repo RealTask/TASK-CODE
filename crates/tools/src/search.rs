@@ -78,7 +78,9 @@ impl Tool for GlobTool {
     }
 
     fn description(&self) -> &'static str {
-        "Find files whose path matches a glob pattern (for example `**/*.rs` or `src/**/*.ts`)."
+        "Find files whose path matches a glob pattern (for example `**/*.rs`, `src/**/*.ts` \
+         or `**/test_*.py`). Matches are relative to the project root, sorted, and ignore common \
+         build/VCS directories. Use `path` to restrict the search root."
     }
 
     fn schema(&self) -> Value {
@@ -141,7 +143,10 @@ impl Tool for GrepTool {
     }
 
     fn description(&self) -> &'static str {
-        "Search file contents with a regular expression. Returns path:line: text."
+        "Search file contents with a regular expression and return `path:line:text` matches. \
+         Narrow the search with `path` and `glob` to keep output focused; use `context` to show \
+         surrounding lines and `max_results` to bound output. Skips binary files and common \
+         build/VCS directories. Prefer this over shell `grep`."
     }
 
     fn schema(&self) -> Value {
@@ -165,6 +170,13 @@ impl Tool for GrepTool {
         props.insert(
             "max_results".into(),
             prop("integer", "Maximum matching lines (default 200)"),
+        );
+        props.insert(
+            "context".into(),
+            prop(
+                "integer",
+                "Lines of context before and after each match (0-5, default 0)",
+            ),
         );
         object_schema(props, &["pattern"])
     }
@@ -199,12 +211,19 @@ impl Tool for GrepTool {
             ),
             None => None,
         };
-        let files = if base.is_file() {
+        let context = args
+            .get("context")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0)
+            .min(5) as usize;
+        let mut files = if base.is_file() {
             vec![base.clone()]
         } else {
             walk_files(&ctx.root, &base)
         };
+        files.sort();
         let mut out = Vec::new();
+        let mut matches = 0usize;
         let mut truncated = false;
         'files: for file in files {
             let rel = rel_path(&ctx.root, &file);
@@ -221,17 +240,43 @@ impl Tool for GrepTool {
             let Some(text) = read_text(&file) else {
                 continue;
             };
-            for (i, line) in text.lines().enumerate() {
-                if re.is_match(line) {
-                    if out.len() >= max_results {
-                        truncated = true;
-                        break 'files;
+            let lines: Vec<&str> = text.lines().collect();
+            let hits: Vec<usize> = lines
+                .iter()
+                .enumerate()
+                .filter(|(_, line)| re.is_match(line))
+                .map(|(i, _)| i)
+                .collect();
+            if hits.is_empty() {
+                continue;
+            }
+            let mut emitted: Vec<usize> = Vec::new();
+            for &idx in &hits {
+                if matches >= max_results {
+                    truncated = true;
+                    break 'files;
+                }
+                matches += 1;
+                let start = idx.saturating_sub(context);
+                let end = (idx + context + 1).min(lines.len());
+                if context > 0 && !emitted.is_empty() && start > emitted[emitted.len() - 1] + 1 {
+                    out.push("--".to_string());
+                }
+                for (offset, line) in lines[start..end].iter().enumerate() {
+                    let j = start + offset;
+                    if emitted.contains(&j) {
+                        continue;
                     }
+                    emitted.push(j);
                     let mut snippet: String = line.chars().take(300).collect();
                     if line.chars().count() > 300 {
                         snippet.push('…');
                     }
-                    out.push(format!("{rel}:{}:{snippet}", i + 1));
+                    if j == idx {
+                        out.push(format!("{rel}:{}:{snippet}", j + 1));
+                    } else {
+                        out.push(format!("{rel}-{}-{snippet}", j + 1));
+                    }
                 }
             }
         }
@@ -256,7 +301,10 @@ impl Tool for FindSymbolTool {
     }
 
     fn description(&self) -> &'static str {
-        "Find declarations of a function, type, trait, class or module by name."
+        "Find declarations (function, struct, enum, trait, impl, class, def, interface, \
+         module, constant) whose name matches the query, case-insensitively. Returns \
+         `path:line: declaration` snippets. Use it to jump to a symbol's definition, then read \
+         the surrounding code with `read_file`."
     }
 
     fn schema(&self) -> Value {
@@ -282,11 +330,12 @@ impl Tool for FindSymbolTool {
         ))
         .build()
         .map_err(|e| ToolError::msg(e.to_string()))?;
-        let files = if base.is_file() {
+        let mut files = if base.is_file() {
             vec![base.clone()]
         } else {
             walk_files(&ctx.root, &base)
         };
+        files.sort();
         let mut out = Vec::new();
         'outer: for file in files {
             let Some(text) = read_text(&file) else {

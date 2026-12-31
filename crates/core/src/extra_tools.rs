@@ -23,7 +23,9 @@ impl Tool for LoadSkillTool {
     }
 
     fn description(&self) -> &'static str {
-        "Load the full instructions of a skill by name (see the skills list in the system prompt)."
+        "Load the full instructions of a skill by name. The system prompt lists available \
+         skills with one-line descriptions; call this when a task matches one, then follow the \
+         skill's workflow and rules. Loading a skill does not change permissions or tools."
     }
 
     fn schema(&self) -> Value {
@@ -61,7 +63,10 @@ impl Tool for MemoryTool {
     }
 
     fn description(&self) -> &'static str {
-        "Manage project notes saved in .taskcode/memory.md: action `add` with content, `list`, or `clear`."
+        "Manage durable project notes stored in `.taskcode/memory.md` and injected into future \
+         sessions. Actions: `add` (with `content`) for stable facts such as build commands, \
+         conventions and architectural decisions; `list` to read them; `clear` to remove them. \
+         Do not store transient state, secrets or information already obvious from the code."
     }
 
     fn schema(&self) -> Value {
@@ -118,7 +123,11 @@ impl Tool for SpawnSubagentTool {
     }
 
     fn description(&self) -> &'static str {
-        "Run a read-only subagent with its own context to investigate or review something and return its findings."
+        "Run a read-only research subagent with its own context window to investigate a \
+         question, explore a large area, or review code without cluttering this conversation. \
+         Give it a specific prompt with the files or questions to focus on and what to report \
+         back. It cannot edit files or run commands. Use it for independent parallel \
+         investigation, not for changes you can make directly."
     }
 
     fn schema(&self) -> Value {

@@ -41,7 +41,8 @@ impl Tool for GitStatusTool {
     }
 
     fn description(&self) -> &'static str {
-        "Show the working tree status and current branch."
+        "Show the working tree status and current branch (`git status --short --branch`). \
+         Use before and after edits to confirm only intended files changed."
     }
 
     fn schema(&self) -> Value {
@@ -67,7 +68,9 @@ impl Tool for GitDiffTool {
     }
 
     fn description(&self) -> &'static str {
-        "Show unstaged or staged changes."
+        "Show a unified diff of unstaged changes, or staged changes with `staged: true`. Use \
+         `path` to limit the diff to one file or directory. Read the diff before committing or \
+         reporting changes."
     }
 
     fn schema(&self) -> Value {
@@ -120,7 +123,8 @@ impl Tool for GitLogTool {
     }
 
     fn description(&self) -> &'static str {
-        "Show recent commits."
+        "Show recent commits in oneline format with refs (`git log --oneline --decorate`). Use \
+         `limit` to control how many commits are returned (default 10, max 100)."
     }
 
     fn schema(&self) -> Value {
@@ -157,7 +161,10 @@ impl Tool for GitCommitTool {
     }
 
     fn description(&self) -> &'static str {
-        "Stage all changes and create a commit with the given message."
+        "Stage changes and create a git commit with the given message. Only use when the user \
+         explicitly asked to commit. Set `all: false` to commit only already-staged changes; the \
+         default stages all modified files. Write an imperative subject under 72 characters and \
+         explain why in the body when needed."
     }
 
     fn schema(&self) -> Value {

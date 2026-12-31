@@ -31,7 +31,11 @@ pub const BUILTIN_COMMANDS: &[(&str, &str, &str)] = &[
     ("export", "export the conversation to Markdown", "[path]"),
     ("init", "create TASKCODE.md project rules", ""),
     ("skills", "list available skills", ""),
-    ("skill", "load and show a skill", "<name>"),
+    (
+        "skill",
+        "load a skill or create one with `new <name>`",
+        "<name>",
+    ),
     ("commands", "list custom commands", ""),
     ("mcp", "show MCP servers and tools", ""),
     (
@@ -90,6 +94,7 @@ Commands:
   /init                 create TASKCODE.md project rules
   /skills               list skills
   /skill <name>         load and show a skill
+  /skill new <name>     create a project skill in .taskcode/skills/<name>
   /commands             list custom commands from .taskcode/commands
   /<command> [args]     run a custom command
   /mcp                  show MCP servers and tools
@@ -454,7 +459,16 @@ pub async fn dispatch(agent: &mut Agent, input: &str) -> Option<SlashOutcome> {
         }
         "/skill" => {
             if rest.is_empty() {
-                SlashOutcome::message("usage: /skill <name>")
+                SlashOutcome::message("usage: /skill <name> | /skill new <name>")
+            } else if let Some(name) = rest.strip_prefix("new ") {
+                match taskcode_skills::SkillRegistry::create_project_skill(&agent.root, name) {
+                    Ok(path) => SlashOutcome::message(format!(
+                        "created {} — edit it, then reload the session or run /skill {}",
+                        path.display(),
+                        name.trim()
+                    )),
+                    Err(e) => SlashOutcome::message(format!("error: {e}")),
+                }
             } else {
                 SlashOutcome::message(
                     agent

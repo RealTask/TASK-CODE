@@ -16,7 +16,10 @@ impl Tool for TodoWriteTool {
     }
 
     fn description(&self) -> &'static str {
-        "Replace the task list. Each todo has `content` and `status` (pending, in_progress or completed)."
+        "Replace the session task list shown to the user. Each todo has `content` and `status` \
+         (`pending`, `in_progress` or `completed`). Use for multi-step work: keep exactly one \
+         item `in_progress`, mark items `completed` as soon as they are verified, and keep the \
+         list short and outcome-oriented."
     }
 
     fn schema(&self) -> Value {
@@ -46,7 +49,14 @@ impl Tool for TodoWriteTool {
         for (i, t) in raw.iter().enumerate() {
             let content = req_str(t, "content")
                 .map_err(|e| ToolError::msg(format!("todo {}: {e}", i + 1)))?
+                .trim()
                 .to_string();
+            if content.is_empty() {
+                return Err(ToolError::msg(format!(
+                    "todo {}: content must not be empty",
+                    i + 1
+                )));
+            }
             let status = t
                 .get("status")
                 .and_then(|v| v.as_str())
@@ -59,6 +69,12 @@ impl Tool for TodoWriteTool {
                 )));
             }
             items.push(TodoItem { content, status });
+        }
+        let in_progress = items.iter().filter(|t| t.status == "in_progress").count();
+        if in_progress > 1 {
+            return Err(ToolError::msg(format!(
+                "{in_progress} todos are in_progress; keep at most one item in_progress at a time"
+            )));
         }
         let done = items.iter().filter(|t| t.status == "completed").count();
         let total = items.len();
@@ -91,7 +107,10 @@ impl Tool for AskUserTool {
     }
 
     fn description(&self) -> &'static str {
-        "Ask the user a question and wait for their answer."
+        "Ask the user a focused question and wait for their answer. Use only when genuinely \
+         blocked by ambiguity or before a destructive/irreversible action; do not use it for \
+         questions the codebase can answer. Provide one clear question with the options or \
+         assumptions you are choosing between."
     }
 
     fn schema(&self) -> Value {
@@ -124,16 +143,35 @@ pub fn detect_test_command(root: &std::path::Path) -> Option<String> {
         return Some("cargo test".into());
     }
     if root.join("package.json").exists() {
-        return Some("npm test".into());
+        let runner = if root.join("pnpm-lock.yaml").exists() {
+            "pnpm"
+        } else if root.join("yarn.lock").exists() {
+            "yarn"
+        } else if root.join("bun.lockb").exists() || root.join("bun.lock").exists() {
+            "bun"
+        } else {
+            "npm"
+        };
+        return Some(format!("{runner} test"));
     }
     if root.join("pyproject.toml").exists()
         || root.join("pytest.ini").exists()
         || root.join("setup.py").exists()
+        || root.join("requirements.txt").exists()
     {
+        if root.join("uv.lock").exists() {
+            return Some("uv run pytest -q".into());
+        }
+        if root.join("poetry.lock").exists() {
+            return Some("poetry run pytest -q".into());
+        }
         return Some("pytest -q".into());
     }
     if root.join("go.mod").exists() {
         return Some("go test ./...".into());
+    }
+    if root.join("Gemfile").exists() {
+        return Some("bundle exec rspec".into());
     }
     if root.join("Makefile").exists() {
         return Some("make test".into());
@@ -150,7 +188,10 @@ impl Tool for RunTestsTool {
     }
 
     fn description(&self) -> &'static str {
-        "Run the project's test suite (auto-detected for Cargo, npm, pytest, Go or make) or a custom command."
+        "Run the project's test suite and report pass/fail with output. Auto-detects the test \
+         command for Cargo, npm/pnpm/yarn/bun, pytest, Go, Ruby or make; pass `command` to run a \
+         targeted test command instead (for example `cargo test -p my-crate name`). Prefer a \
+         targeted run while iterating, then run the broader suite before finishing."
     }
 
     fn schema(&self) -> Value {
@@ -204,7 +245,9 @@ impl Tool for DiagnosticsTool {
     }
 
     fn description(&self) -> &'static str {
-        "Run a fast build/type check for the project (cargo check for Rust, tsc --noEmit for TypeScript)."
+        "Run a fast compile/type check without running tests (for example `cargo check` for \
+         Rust, `tsc --noEmit` for TypeScript, `go vet` for Go, `ruff check` for Python). Use \
+         while iterating to catch errors quickly before running the full test suite."
     }
 
     fn schema(&self) -> Value {
@@ -220,9 +263,15 @@ impl Tool for DiagnosticsTool {
             "cargo check --message-format short".to_string()
         } else if ctx.root.join("tsconfig.json").exists() {
             "npx tsc --noEmit".to_string()
+        } else if ctx.root.join("go.mod").exists() {
+            "go vet ./...".to_string()
+        } else if ctx.root.join("pyproject.toml").exists()
+            || ctx.root.join("requirements.txt").exists()
+        {
+            "ruff check .".to_string()
         } else {
             return Err(ToolError::msg(
-                "no diagnostics command known for this project (supported: Cargo.toml, tsconfig.json)",
+                "no diagnostics command known for this project (supported: Cargo.toml, tsconfig.json, go.mod, pyproject.toml/requirements.txt)",
             ));
         };
         let (code, output) = run_shell(ctx, &command, 300_000).await?;
@@ -248,7 +297,9 @@ impl Tool for UndoTool {
     }
 
     fn description(&self) -> &'static str {
-        "Undo the most recent file edit by restoring its checkpoint."
+        "Undo the most recent file edit by restoring its checkpoint. Checkpoints are created \
+         automatically before file writes; call this when an edit went wrong and you want the \
+         previous contents back. Returns which files were restored."
     }
 
     fn schema(&self) -> Value {

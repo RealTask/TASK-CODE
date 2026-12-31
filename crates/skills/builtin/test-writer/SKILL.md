@@ -1,23 +1,34 @@
 ---
 name: test-writer
-description: Write focused, deterministic tests that catch real regressions.
+description: Write focused, meaningful tests that catch regressions and document behaviour.
 ---
 
 # Test Writer
 
-Use when adding tests for new code, backfilling coverage, or turning a bug report into a test.
+Use when adding tests for new behaviour, covering a bug fix, or improving an under-tested area.
 
-## Steps
+## Workflow
 
-1. Read the unit under test and the existing test helpers; reuse their patterns and fixtures.
-2. List behaviours: the happy path, each error path, and boundary values.
-3. Write one test per behaviour with a name that states the expectation.
-4. Keep tests deterministic: no network, no sleeps, fixed clocks and temp directories.
-5. Run the new tests and confirm they pass; for bug fixes confirm they fail before the fix.
+1. **Understand the behaviour** from the implementation and the public contract. Identify inputs, outputs, side effects and error cases.
+2. **Find the existing test style**: test location, framework, helpers, fixtures and naming conventions. Match them instead of introducing a new pattern.
+3. **List the cases** before writing code:
+   - happy path with realistic data,
+   - boundary values (empty, zero, maximum, Unicode, long input),
+   - error paths and invalid input,
+   - state transitions and ordering where relevant,
+   - regression case for the reported bug.
+4. **Write one assertion focus per test** and name tests by behaviour, e.g. `returns_not_found_for_unknown_id`.
+5. **Keep tests deterministic**: no real network, no clock dependence, no shared mutable state, no reliance on test execution order.
+6. **Run the tests**: confirm they pass, then temporarily break the implementation (or reason precisely) to confirm the test fails for the right reason.
+7. **Remove fluff**: no assertions on log text or internal details unless that is the contract.
 
 ## Rules
 
-- Test behaviour through public interfaces, not private implementation details.
-- Assert on concrete values, not just "is ok".
-- No test should depend on another test's order or shared mutable state.
-- Avoid snapshotting huge outputs; assert the fields that matter.
+- Never weaken an existing test to accommodate a bug; fix the code or explain why the old expectation was wrong.
+- Prefer testing public behaviour over private helpers.
+- Avoid snapshot tests for large outputs unless the project already uses them.
+- Keep test setup small and readable; extract a helper only when it removes real duplication.
+
+## Output
+
+Summarise the cases added and the exact command used to run them, including pass/fail counts.

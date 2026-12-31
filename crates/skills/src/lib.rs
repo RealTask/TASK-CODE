@@ -62,6 +62,13 @@ const BUILTINS: &[(&str, &str)] = &[
         "frontend-design",
         include_str!("../builtin/frontend-design/SKILL.md"),
     ),
+    ("api-design", include_str!("../builtin/api-design/SKILL.md")),
+    (
+        "performance",
+        include_str!("../builtin/performance/SKILL.md"),
+    ),
+    ("migration", include_str!("../builtin/migration/SKILL.md")),
+    ("release", include_str!("../builtin/release/SKILL.md")),
 ];
 
 #[derive(Debug, Clone, Default)]
@@ -153,11 +160,18 @@ impl SkillRegistry {
         self.skills.is_empty()
     }
 
-    /// Names and descriptions only, for the system prompt.
+    /// Names and descriptions only, for the system prompt. Non-builtin skills
+    /// are tagged with their source so the agent knows project/user overrides.
     pub fn summary_for_prompt(&self) -> String {
         self.skills
             .values()
-            .map(|s| format!("- {}: {}", s.name, s.description))
+            .map(|s| {
+                let tag = match s.source {
+                    SkillSource::Builtin => String::new(),
+                    other => format!(" [{}]", other.as_str()),
+                };
+                format!("- {}{}: {}", s.name, tag, s.description)
+            })
             .collect::<Vec<_>>()
             .join("\n")
     }
@@ -165,10 +179,21 @@ impl SkillRegistry {
     /// Full skill text, wrapped with a short header.
     pub fn render(&self, name: &str) -> Option<String> {
         let skill = self.get(name)?;
-        Some(format!(
-            "# Skill: {}\n\n{}\n\n{}",
-            skill.name, skill.description, skill.body
-        ))
+        let mut header = format!(
+            "# Skill: {}\n\n{}\n\nSource: {}",
+            skill.name,
+            skill.description,
+            skill.source.as_str()
+        );
+        if let Some(path) = &skill.path {
+            header.push_str(&format!(" ({})", path.display()));
+        }
+        Some(format!("{header}\n\n{}", skill.body))
+    }
+
+    /// Validate a project or user skill file without registering it.
+    pub fn validate_skill(raw: &str) -> Result<(String, String)> {
+        parse_skill(raw)
     }
 
     /// Create a new project skill skeleton. Returns the path of the new `SKILL.md`.
@@ -188,7 +213,7 @@ impl SkillRegistry {
             bail!("skill `{clean}` already exists at {}", file.display());
         }
         let template = format!(
-            "---\nname: {clean}\ndescription: Describe when the agent should use this skill.\n---\n\n# {clean}\n\n## When to use\n\n- ...\n\n## Steps\n\n1. ...\n\n## Rules\n\n- ...\n"
+            "---\nname: {clean}\ndescription: One line describing when the agent should use this skill.\n---\n\n# {clean}\n\nUse when ...\n\n## Workflow\n\n1. ...\n2. ...\n\n## Rules\n\n- ...\n\n## Output\n\nDescribe what the final report should contain.\n"
         );
         fs::write(&file, template)?;
         Ok(file)
@@ -222,23 +247,32 @@ fn front_matter(raw: &str) -> Option<&str> {
 }
 
 fn parse_skill(raw: &str) -> Result<(String, String)> {
-    let Some(fm) = front_matter(raw) else {
+    let normalized = raw.replace("\r\n", "\n");
+    let Some(fm) = front_matter(&normalized) else {
         bail!("missing front matter");
     };
     let mut description = String::new();
     for line in fm.lines() {
         if let Some((k, v)) = line.split_once(':') {
             if k.trim() == "description" {
-                description = v.trim().trim_matches('"').to_string();
+                description = v
+                    .trim()
+                    .trim_matches('"')
+                    .trim_matches('\'')
+                    .trim()
+                    .to_string();
             }
         }
     }
     if description.is_empty() {
         bail!("missing description");
     }
-    let rest = raw.trim_start_matches('\u{feff}');
+    let rest = normalized.trim_start_matches('\u{feff}');
     let after = &rest[rest.find("\n---").map(|i| i + 4).unwrap_or(rest.len())..];
     let body = after.trim_start_matches('\n').trim().to_string();
+    if body.is_empty() {
+        bail!("skill body is empty");
+    }
     Ok((description, body))
 }
 
@@ -262,6 +296,10 @@ mod tests {
             "security-audit",
             "rust-expert",
             "frontend-design",
+            "api-design",
+            "performance",
+            "migration",
+            "release",
         ] {
             let s = reg
                 .get(name)
@@ -272,6 +310,15 @@ mod tests {
         }
         let summary = reg.summary_for_prompt();
         assert!(summary.contains("- debug:"));
+        assert!(summary.contains("- release:"));
+        let rendered = reg.render("debug").unwrap();
+        assert!(rendered.starts_with("# Skill: debug\n"));
+        assert!(rendered.contains("Source: builtin"));
+        assert!(SkillRegistry::validate_skill(
+            "---\nname: x\ndescription: \"Do a thing\"\n---\n\nBody here.\n"
+        )
+        .is_ok());
+        assert!(SkillRegistry::validate_skill("---\nname: x\ndescription: d\n---\n").is_err());
     }
 
     #[test]
@@ -289,6 +336,7 @@ mod tests {
         assert_eq!(s.source, SkillSource::Project);
         assert_eq!(s.description, "Project debug flow");
         assert!(reg.render("debug").unwrap().contains("project debugger"));
+        assert!(reg.summary_for_prompt().contains("- debug [project]:"));
         let _ = fs::remove_dir_all(&root);
     }
 

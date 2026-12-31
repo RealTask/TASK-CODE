@@ -21,6 +21,38 @@ fn ensure_inside(ctx: &ToolContext, path: &Path) -> Result<(), ToolError> {
     Ok(())
 }
 
+/// 1-based line numbers where `needle` matches in `haystack`.
+fn match_lines(haystack: &str, needle: &str) -> Vec<usize> {
+    let mut out = Vec::new();
+    let mut start = 0usize;
+    while let Some(pos) = haystack[start..].find(needle) {
+        let line = haystack[..start + pos]
+            .bytes()
+            .filter(|b| *b == b'\n')
+            .count()
+            + 1;
+        out.push(line);
+        start += pos + needle.len().max(1);
+        if out.len() > 50 {
+            break;
+        }
+    }
+    out
+}
+
+/// Best-effort line hint when an exact edit does not match: compare the first
+/// non-empty line of `needle` with trimmed lines of the file.
+fn hint_for_missing(haystack: &str, needle: &str) -> Option<usize> {
+    let first = needle.lines().find(|l| !l.trim().is_empty())?.trim();
+    if first.len() < 4 {
+        return None;
+    }
+    haystack
+        .lines()
+        .position(|l| l.trim() == first)
+        .map(|i| i + 1)
+}
+
 pub struct ReadFileTool;
 
 #[async_trait]
@@ -30,7 +62,9 @@ impl Tool for ReadFileTool {
     }
 
     fn description(&self) -> &'static str {
-        "Read a text file with line numbers. Use offset and limit for large files."
+        "Read a text file and return its contents with 1-based line numbers. Always read a \
+         file before editing it. For large files, page through with `offset` and `limit` \
+         (default 2000 lines) instead of reading the whole file at once. Binary files are rejected."
     }
 
     fn schema(&self) -> Value {
@@ -63,8 +97,15 @@ impl Tool for ReadFileTool {
                 "`{rel}` is a directory; use list_dir"
             )));
         }
-        let bytes =
-            fs::read(&path).map_err(|e| ToolError::msg(format!("cannot read `{rel}`: {e}")))?;
+        let bytes = fs::read(&path).map_err(|e| {
+            if e.kind() == std::io::ErrorKind::NotFound {
+                ToolError::msg(format!(
+                    "file not found: `{rel}`. Use list_dir or glob to locate the correct path."
+                ))
+            } else {
+                ToolError::msg(format!("cannot read `{rel}`: {e}"))
+            }
+        })?;
         if bytes.iter().take(4096).any(|b| *b == 0) {
             return Err(ToolError::msg(format!("`{rel}` looks like a binary file")));
         }
@@ -113,7 +154,10 @@ impl Tool for WriteFileTool {
     }
 
     fn description(&self) -> &'static str {
-        "Create a file or replace its entire contents. Reading is required before overwriting an existing file."
+        "Create a new file or replace an existing file's entire contents. Prefer `edit_file` \
+         or `multi_edit` for small changes to existing files. If the file already exists it must \
+         have been read first and must be unchanged on disk. Parent directories are created \
+         automatically."
     }
 
     fn schema(&self) -> Value {
@@ -163,7 +207,10 @@ impl Tool for EditFileTool {
     }
 
     fn description(&self) -> &'static str {
-        "Replace a unique string in a file. The file must be read first and unchanged on disk."
+        "Replace an exact string in a file. `old_string` must match exactly once unless \
+         `replace_all` is true; include enough surrounding context to make it unique. The file \
+         must have been read with `read_file` first and must not have changed on disk since. \
+         Use `multi_edit` for several changes to the same file or `write_file` for new files."
     }
 
     fn schema(&self) -> Value {
@@ -212,13 +259,27 @@ impl Tool for EditFileTool {
             .map_err(|e| ToolError::msg(format!("cannot read `{rel}`: {e}")))?;
         let count = text.matches(old).count();
         if count == 0 {
+            let hint = match hint_for_missing(&text, old) {
+                Some(line) => {
+                    format!(" The closest line is {line}, but its text or whitespace differs.")
+                }
+                None => String::new(),
+            };
             return Err(ToolError::msg(format!(
-                "old_string not found in {rel}. Read the file and copy the exact text."
+                "old_string not found in {rel}.{hint} Read the file and copy the exact text."
             )));
         }
         if count > 1 && !replace_all {
+            let lines = match_lines(&text, old);
+            let shown = lines
+                .iter()
+                .take(5)
+                .map(|n| n.to_string())
+                .collect::<Vec<_>>()
+                .join(", ");
+            let more = if lines.len() > 5 { ", ..." } else { "" };
             return Err(ToolError::msg(format!(
-                "old_string matched {count} times in {rel}; add surrounding context to make it unique or set replace_all"
+                "old_string matched {count} times in {rel} (lines {shown}{more}); add surrounding context to make it unique or set replace_all"
             )));
         }
         let updated = if replace_all {
@@ -246,7 +307,9 @@ impl Tool for MultiEditTool {
     }
 
     fn description(&self) -> &'static str {
-        "Apply several exact-string edits to one file atomically."
+        "Apply several exact-string edits to one file atomically: either every edit matches \
+         and the file is written once, or nothing changes. Edits are applied in order, so later \
+         edits see the result of earlier ones. The file must be read first and unchanged on disk."
     }
 
     fn schema(&self) -> Value {
@@ -342,7 +405,9 @@ impl Tool for ApplyPatchTool {
     }
 
     fn description(&self) -> &'static str {
-        "Apply a unified diff (with @@ hunks) to a file. Context lines must match exactly."
+        "Apply a unified diff with one or more `@@` hunks to an existing file. Context lines \
+         must match exactly; malformed or non-matching patches are rejected without writing. \
+         Use this for larger structured changes; prefer `edit_file` for a single hunk."
     }
 
     fn schema(&self) -> Value {
@@ -388,7 +453,9 @@ impl Tool for ListDirTool {
     }
 
     fn description(&self) -> &'static str {
-        "List files and directories under a path (ignores .git and build output)."
+        "List files and directories under a path, one per line (directories end with `/`). \
+         Common build/VCS directories (`.git`, `target`, `node_modules`, `.taskcode`) are skipped. \
+         Use `depth` to control recursion; prefer `glob` when you need a specific file pattern."
     }
 
     fn schema(&self) -> Value {

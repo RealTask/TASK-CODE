@@ -84,7 +84,12 @@ impl Tool for BashTool {
     }
 
     fn description(&self) -> &'static str {
-        "Run a shell command in the project root (bash on Unix, PowerShell on Windows). Returns exit code, stdout and stderr."
+        "Run a shell command in the project root (bash on Unix, PowerShell on Windows) and \
+         return its exit code, stdout and stderr. Commands run inside the built-in sandbox with \
+         a credential-scrubbed environment and a default timeout. Use dedicated file/search tools \
+         for reading and editing files; use this for builds, tests, package managers, git and \
+         one-off inspection. Set `timeout_ms` for long builds; prefer `bg_start` for servers and \
+         watch modes."
     }
 
     fn schema(&self) -> Value {
@@ -133,7 +138,9 @@ impl Tool for BgStartTool {
     }
 
     fn description(&self) -> &'static str {
-        "Start a long-running command in the background. Returns an id for bg_output and bg_kill."
+        "Start a long-running command (dev server, watcher, long build) in the background \
+         without blocking the turn. Returns an id; read its output with `bg_output` and stop it \
+         with `bg_kill`. Output is also written under `.taskcode/bg/`."
     }
 
     fn schema(&self) -> Value {
@@ -207,7 +214,9 @@ impl Tool for BgOutputTool {
     }
 
     fn description(&self) -> &'static str {
-        "Check whether a background command is still running and read its output so far."
+        "Check whether a background process started with `bg_start` is still running and read \
+         its output so far (the full log, truncated to the output limit). Use it after starting a \
+         server to confirm it is ready, and again after a change to inspect new log lines."
     }
 
     fn schema(&self) -> Value {
@@ -257,7 +266,8 @@ impl Tool for BgKillTool {
     }
 
     fn description(&self) -> &'static str {
-        "Stop a background command started with bg_start."
+        "Stop a background process started with `bg_start`. Use this to clean up dev servers \
+         or watchers when they are no longer needed."
     }
 
     fn schema(&self) -> Value {

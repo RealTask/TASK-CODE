@@ -458,7 +458,7 @@ Permission modes:
 
 ### Advanced system prompts
 
-The system prompt is layered: operating contract, detected stack and verification hints, execution protocol, tool discipline, engineering standards, prompt-injection boundary, failure recovery, live permission mode and sandbox status, plus `TASKCODE.md` rules, skills and project memory.
+The system prompt is layered: identity and operating contract, communication rules, detected stack/package manager and verification hints, a six-step execution protocol, a per-tool usage playbook, editing rules, engineering standards, context efficiency, prompt-injection boundary, failure recovery, live permission mode and sandbox status, plus `TASKCODE.md` rules, skills and project memory.
 
 Choose a profile with `--prompt-profile`, `[agent] prompt_profile`, or `TASKCODE_PROMPT_PROFILE`:
 
@@ -477,13 +477,15 @@ A skill is a folder containing `SKILL.md` with front matter (`name`, `descriptio
 
 Priority (later overrides earlier by name): built-in → `~/.taskcode/skills/` → `<project>/.taskcode/skills/`.
 
-Only names and descriptions are put in the system prompt; the full text loads on demand with `load_skill` or `/skill <name>`.
+Only names and descriptions are put in the system prompt (project/user overrides are tagged `[project]` / `[user]`); the full text loads on demand with `load_skill` or `/skill <name>`.
 
-Built-in skills: `planner`, `debug`, `code-review`, `test-writer`, `refactor`, `git-commit`, `docs-writer`, `security-audit`, `rust-expert`, `frontend-design`.
+Built-in skills: `planner`, `debug`, `code-review`, `test-writer`, `refactor`, `git-commit`, `docs-writer`, `security-audit`, `rust-expert`, `frontend-design`, `api-design`, `performance`, `migration`, `release`. Each is a structured playbook with when-to-use guidance, workflow steps, rules and expected output.
 
 ```bash
 taskcode skill new my-flow     # creates .taskcode/skills/my-flow/SKILL.md
 ```
+
+In the TUI, `/skill new <name>` creates a project skill skeleton and `/skills` lists every skill with its source.
 
 ---
 
@@ -526,7 +528,7 @@ crates/
   llm/     Provider trait, presets, Anthropic, OpenAI-compatible, Ollama, SSE parser, mock provider
   tools/   Tool trait, registry and all built-in tools
   safety/  permission modes, destructive-command detection, redaction, checkpoints, built-in sandbox
-  skills/  skill loader/registry and 10 built-in SKILL.md files
+  skills/  skill loader/registry and 14 built-in SKILL.md playbooks
   mcp/     stdio MCP client
   tui/     ratatui UI: state, Markdown renderer, key handling, themes, animations
 install.sh / install.ps1 / uninstall.sh   platform installers

@@ -8,6 +8,29 @@ All notable changes to TASK CODE are documented here. The format follows
 
 ### Added
 
+- Four new built-in skills: `api-design`, `performance`, `migration` and
+  `release`; all 14 built-in skills were rewritten as structured playbooks
+  with when-to-use guidance, workflow steps, rules and expected output.
+- `/skill new <name>` in the TUI creates a project skill skeleton.
+- `grep` accepts `context` (0-5 lines around each match) and returns results
+  in deterministic file order.
+- Tool errors now suggest close tool names for typos, `edit_file` reports the
+  closest matching line when `old_string` is not found and lists match lines
+  when it is ambiguous, and `read_file` gives an actionable missing-file error.
+- `run_tests` and `diagnostics` auto-detect pnpm/yarn/bun, uv/Poetry, Go and
+  Ruby projects in addition to Cargo/npm/pytest/make.
+
+### Changed
+
+- Rewrote the system prompt with new Communication, Editing rules and
+  Context & efficiency sections, a per-tool usage playbook, expanded stack
+  detection and clearer profile directives; subagent prompt rewritten with a
+  research method and report format.
+- Every built-in tool description now documents when to use it, constraints
+  and alternatives; `todo_write` rejects empty items and more than one
+  `in_progress` task; skill registry tags user/project overrides in the prompt
+  and renders source/path in loaded skill text.
+
 - Claude Code-style file tool cards: `Write(path)` / `Update(path)` with an
   animated line-by-line diff reveal, progress bar while writing, `+N -M`
   stats, colored diff lines with line numbers, and a full diff in the tool
