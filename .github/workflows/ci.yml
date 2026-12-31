@@ -36,7 +36,7 @@ jobs:
         run: |
           cargo test --workspace --locked > /tmp/tc-test.log 2>&1
           rc=$?
-          grep -E "FAILED|panicked|error\[|assertion" /tmp/tc-test.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          sed 's/\x1b\[[0-9;]*m//g' /tmp/tc-test.log | grep -E "FAILED|panicked|error\[|assertion|failures:" | head -30 | while IFS= read -r line; do echo "::error title=Test failure::$line"; done
           cat /tmp/tc-test.log
           exit $rc
       - name: Build release
