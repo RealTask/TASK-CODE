@@ -1775,7 +1775,7 @@ fn draw_approval(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
     let block = rounded_block(
         Line::from(vec![
             Span::styled(
-                " ⚠ ",
+                " ! ",
                 Style::default().fg(p.warn).add_modifier(Modifier::BOLD),
             ),
             Span::styled(

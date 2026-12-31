@@ -38,7 +38,7 @@
 <text x="906" y="108" textLength="200" lengthAdjust="spacing" fill="#d97757">[#####.............]</text>
 <text x="1116" y="108" textLength="30" lengthAdjust="spacing" fill="#d97757">33%</text>
 <text x="1186" y="108" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
-<text x="16" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#8ab4f8">⏺</text>
+<text x="16" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#8ab4f8">●</text>
 <text x="36" y="129" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">read</text>
 <text x="76" y="129" textLength="220" lengthAdjust="spacing" fill="#8d887e">(crates/tui/src/ui.rs)</text>
 <text x="316" y="129" textLength="10" lengthAdjust="spacing" fill="#73cc95">✓</text>
@@ -77,7 +77,7 @@
 <text x="926" y="192" textLength="60" lengthAdjust="spacing" fill="#e6e3dc">Update</text>
 <text x="996" y="192" textLength="40" lengthAdjust="spacing" fill="#e6e3dc">docs</text>
 <text x="1186" y="192" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
-<text x="16" y="213" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#8ab4f8">⏺</text>
+<text x="16" y="213" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#8ab4f8">●</text>
 <text x="36" y="213" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">bash</text>
 <text x="76" y="213" textLength="60" lengthAdjust="spacing" fill="#8d887e">(cargo</text>
 <text x="146" y="213" textLength="40" lengthAdjust="spacing" fill="#8d887e">test</text>
@@ -96,7 +96,7 @@
 <text x="356" y="234" textLength="60" lengthAdjust="spacing" fill="#a39e94">failed</text>
 <text x="896" y="234" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
 <text x="1186" y="234" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
-<text x="16" y="255" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#8ab4f8">⏺</text>
+<text x="16" y="255" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#8ab4f8">●</text>
 <text x="36" y="255" textLength="50" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">Write</text>
 <text x="86" y="255" textLength="140" lengthAdjust="spacing" fill="#d97757">(src/hello.rs)</text>
 <text x="246" y="255" textLength="10" lengthAdjust="spacing" fill="#73cc95">✓</text>

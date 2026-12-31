@@ -19,7 +19,7 @@ pub const CRAB: [&str; 3] = ["(\\/) (o_o) (\\/)", "(\\/) (-_-) (\\/)", "(\\|) (^
 pub const SPINNER: [&str; 8] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧"];
 
 /// Claude Code-style thinking glyphs (animated star sequence).
-pub const THINKING: [&str; 6] = ["·", "✢", "✳", "✶", "✻", "✽"];
+pub const THINKING: [&str; 6] = ["·", "✢", "✱", "✶", "✻", "✽"];
 
 pub const BOOT_MS: u64 = 450;
 

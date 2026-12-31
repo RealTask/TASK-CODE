@@ -27,7 +27,7 @@
 <text x="186" y="108" textLength="30" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">CLI</text>
 <text x="226" y="108" textLength="50" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">entry</text>
 <text x="286" y="108" textLength="50" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">point</text>
-<text x="16" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#8ab4f8">⏺</text>
+<text x="16" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#8ab4f8">●</text>
 <text x="36" y="129" textLength="50" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">Write</text>
 <text x="86" y="129" textLength="130" lengthAdjust="spacing" fill="#d97757">(src/main.rs)</text>
 <text x="236" y="129" textLength="10" lengthAdjust="spacing" fill="#d97757">✢</text>

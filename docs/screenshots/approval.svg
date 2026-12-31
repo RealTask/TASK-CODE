@@ -15,7 +15,7 @@
 <rect x="16" y="155" width="1180" height="21" fill="#1c1b19"/>
 <rect x="16" y="176" width="1180" height="21" fill="#1c1b19"/>
 <text x="166" y="192" textLength="10" lengthAdjust="spacing" fill="#e5b567">╭</text>
-<text x="186" y="192" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e5b567">⚠</text>
+<text x="186" y="192" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e5b567">!</text>
 <text x="206" y="192" textLength="70" lengthAdjust="spacing" font-weight="bold" fill="#e5b567">Approve</text>
 <text x="286" y="192" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e5b567">tool</text>
 <text x="336" y="192" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e5b567">call</text>

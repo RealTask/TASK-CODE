@@ -14,7 +14,7 @@ All notable changes to TASK CODE are documented here. The format follows
   inspector.
 - Approval prompts for `write_file` / `edit_file` / `multi_edit` now show a
   colored diff preview instead of raw JSON.
-- Animated thinking glyph (`· ✢ ✳ ✶ ✻ ✽`) with streamed character count and
+- Animated thinking glyph (`· ✢ ✱ ✶ ✻ ✽`) with streamed character count and
   elapsed time in the busy line.
 - `!command` composer mode to run a shell command directly through the
   sandbox without a model turn.
