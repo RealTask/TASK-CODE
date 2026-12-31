@@ -5,7 +5,10 @@
 //! above the canvas with rounded borders and clear focus states.
 
 use crate::anim::{logo_lines, progress_bar, SMALL_LOGO};
-use crate::app::{App, CompletionKind, EntryKind, Overlay, ToolStatus};
+use crate::app::{
+    App, CompletionKind, EntryKind, FileAction, FileMeta, Overlay, ToolStatus, FILE_PREVIEW_LINES,
+};
+use crate::diff::{DiffKind, DiffLine};
 use crate::events::entry_prefix;
 use crate::markdown::{inline_spans, preview, render_markdown};
 use crate::provider::{
@@ -183,7 +186,7 @@ fn draw_header(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
     ];
     if app.busy {
         right.push(Span::styled(
-            format!("  {} working", app.anim.spinner()),
+            format!("  {} working", app.anim.thinking()),
             Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
         ));
     }
@@ -235,19 +238,24 @@ fn draw_chat(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
             .map(|d| format!("{}s", d.as_secs().max(1)))
             .unwrap_or_default();
         let note = if app.note.is_empty() {
-            "Working".to_string()
+            "Thinking".to_string()
         } else {
             app.note.clone()
+        };
+        let streamed = if app.stream_chars > 0 {
+            format!(" · ↓ {} chars", app.stream_chars)
+        } else {
+            String::new()
         };
         lines.push(Line::from(""));
         lines.push(Line::from(vec![
             Span::styled(
-                format!(" {} ", app.anim.spinner()),
+                format!(" {} ", app.anim.thinking()),
                 Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
             ),
             Span::styled(
                 format!(
-                    "{note}{}",
+                    "{note}…{streamed}{}",
                     if elapsed.is_empty() {
                         String::new()
                     } else {
@@ -256,7 +264,7 @@ fn draw_chat(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
                 ),
                 Style::default().fg(p.accent),
             ),
-            Span::styled("  ·  Esc to cancel", Style::default().fg(p.subtle)),
+            Span::styled("  ·  Esc to interrupt", Style::default().fg(p.subtle)),
         ]));
     }
 
@@ -448,6 +456,10 @@ fn push_tool_entry(
         )));
         return;
     };
+    if let Some(file) = &meta.file {
+        push_file_tool_entry(lines, meta, file, app, p);
+        return;
+    }
     let (status_glyph, status_color) = match meta.status {
         ToolStatus::Running => (app.anim.spinner(), p.accent),
         ToolStatus::Success => ("✓", p.success),
@@ -517,6 +529,175 @@ fn push_tool_entry(
     }
 }
 
+fn tool_duration(meta: &crate::app::ToolMeta) -> String {
+    meta.duration_ms
+        .map(|ms| {
+            if ms < 1000 {
+                format!("{ms}ms")
+            } else {
+                format!("{:.1}s", ms as f64 / 1000.0)
+            }
+        })
+        .unwrap_or_default()
+}
+
+fn diff_gutter(line: &DiffLine, width: usize) -> String {
+    match line.number() {
+        Some(n) => format!("{n:>width$} "),
+        None => " ".repeat(width + 1),
+    }
+}
+
+/// Push one colored diff line (`+`/`-`/context) used by tool cards, approval
+/// prompts and the tool detail overlay.
+fn push_diff_line(
+    lines: &mut Vec<Line<'static>>,
+    line: &DiffLine,
+    indent: &str,
+    p: &Palette,
+    cursor: bool,
+) {
+    let (color, marker_color) = match line.kind {
+        DiffKind::Add => (p.success, p.success),
+        DiffKind::Remove => (p.error, p.error),
+        DiffKind::Context => (p.dim, p.subtle),
+    };
+    let mut spans = vec![
+        Span::styled(indent.to_string(), Style::default().fg(p.subtle)),
+        Span::styled(diff_gutter(line, 4), Style::default().fg(p.subtle)),
+        Span::styled(
+            format!("{} ", line.marker()),
+            Style::default()
+                .fg(marker_color)
+                .add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(line.text.clone(), Style::default().fg(color)),
+    ];
+    if cursor {
+        spans.push(Span::styled(
+            "▍",
+            Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+        ));
+    }
+    lines.push(Line::from(spans));
+}
+
+fn push_file_tool_entry(
+    lines: &mut Vec<Line<'static>>,
+    meta: &crate::app::ToolMeta,
+    file: &FileMeta,
+    app: &App,
+    p: &Palette,
+) {
+    let (status_glyph, status_color) = match meta.status {
+        ToolStatus::Running => (app.anim.thinking(), p.accent),
+        ToolStatus::Success => ("✓", p.success),
+        ToolStatus::Error => ("✗", p.error),
+    };
+    let label = match file.action {
+        FileAction::Create => "Write",
+        FileAction::Update => "Update",
+    };
+    let head = vec![
+        Span::styled(
+            entry_prefix(EntryKind::Tool),
+            Style::default().fg(p.tool).add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(
+            label.to_string(),
+            Style::default().fg(p.fg).add_modifier(Modifier::BOLD),
+        ),
+        Span::styled(
+            format!("({})", fit(&file.path, 60)),
+            Style::default().fg(p.accent),
+        ),
+        Span::styled(
+            format!("  {status_glyph} {}", tool_duration(meta)),
+            Style::default().fg(status_color),
+        ),
+    ];
+    lines.push(Line::from(head));
+
+    if meta.status == ToolStatus::Error {
+        let (preview_lines, total) = preview(&meta.output, 4, 180);
+        for l in &preview_lines {
+            lines.push(Line::from(vec![
+                Span::styled("  ⎿  ", Style::default().fg(p.subtle)),
+                Span::styled(l.clone(), Style::default().fg(p.error)),
+            ]));
+        }
+        if total > preview_lines.len() {
+            lines.push(Line::from(vec![
+                Span::styled("     ", Style::default().fg(p.subtle)),
+                Span::styled(
+                    format!(
+                        "… {} more lines · Enter to inspect",
+                        total - preview_lines.len()
+                    ),
+                    Style::default().fg(p.accent),
+                ),
+            ]));
+        }
+        return;
+    }
+
+    let total = file.total_lines();
+    let visible = file.visible_lines(&app.anim);
+    let revealed = file.is_fully_revealed(&app.anim);
+    let shown = visible.min(FILE_PREVIEW_LINES).min(total);
+
+    if !revealed {
+        let pct = (visible * 100).checked_div(total).unwrap_or(100).min(100) as u8;
+        let verb = match file.action {
+            FileAction::Create => "Creating file",
+            FileAction::Update => "Updating file",
+        };
+        lines.push(Line::from(vec![
+            Span::styled("  ⎿  ", Style::default().fg(p.subtle)),
+            Span::styled(
+                format!("{verb}… {visible}/{total} lines  "),
+                Style::default().fg(p.accent),
+            ),
+            Span::styled(progress_bar(pct, 10), Style::default().fg(p.subtle)),
+        ]));
+    } else {
+        let summary = match file.action {
+            FileAction::Create => {
+                if file.additions == 0 {
+                    "Created empty file".to_string()
+                } else {
+                    format!("Created {} line(s) · +{}", file.additions, file.additions)
+                }
+            }
+            FileAction::Update => format!(
+                "Updated {} · +{} -{}",
+                fit(&file.path, 44),
+                file.additions,
+                file.deletions
+            ),
+        };
+        lines.push(Line::from(vec![
+            Span::styled("  ⎿  ", Style::default().fg(p.subtle)),
+            Span::styled(summary, Style::default().fg(p.fg)),
+        ]));
+    }
+
+    let animating = !revealed || meta.status == ToolStatus::Running;
+    for (i, line) in file.diff.iter().take(shown).enumerate() {
+        let is_last = i + 1 == shown;
+        push_diff_line(lines, line, "     ", p, animating && is_last);
+    }
+    if revealed && total > shown {
+        lines.push(Line::from(vec![
+            Span::styled("     ", Style::default().fg(p.subtle)),
+            Span::styled(
+                format!("… {} more lines · Enter to inspect", total - shown),
+                Style::default().fg(p.accent),
+            ),
+        ]));
+    }
+}
+
 fn draw_todos(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
     let done = app.todos.iter().filter(|t| t.status == "completed").count();
     let total = app.todos.len().max(1);
@@ -583,9 +764,9 @@ fn draw_status_line(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
         left.push(Span::styled(
             format!(
                 "{} {}",
-                app.anim.spinner(),
+                app.anim.thinking(),
                 if app.note.is_empty() {
-                    "working"
+                    "thinking"
                 } else {
                     &app.note
                 }
@@ -812,6 +993,7 @@ fn draw_hints(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
             ("⇧⏎", "newline"),
             ("/", "commands"),
             ("@", "files"),
+            ("!", "bash"),
             ("Ctrl+P", "palette"),
             ("?", "help"),
             ("Ctrl+C", "quit"),
@@ -876,6 +1058,7 @@ fn draw_help(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
             "COMPOSER",
             &[
                 ("Enter", "send message or slash command"),
+                ("!command", "run a bash command directly"),
                 ("Shift+Enter / Ctrl+J", "insert newline"),
                 ("Tab / ↑↓", "accept or browse autocomplete"),
                 (
@@ -1526,12 +1709,40 @@ fn draw_tool_detail(
         ]),
         Line::from(""),
     ];
-    if meta.output.is_empty() {
+    if let Some(file) = &meta.file {
+        let label = match file.action {
+            FileAction::Create => "Create",
+            FileAction::Update => "Update",
+        };
+        lines.push(Line::from(vec![
+            Span::styled(
+                format!("{label} "),
+                Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(file.path.clone(), Style::default().fg(p.fg)),
+            Span::styled(
+                format!("  +{} -{}", file.additions, file.deletions),
+                Style::default().fg(p.muted),
+            ),
+        ]));
+        lines.push(Line::from(""));
+        for line in &file.diff {
+            push_diff_line(&mut lines, line, "", p, false);
+        }
+        if !meta.output.is_empty() {
+            lines.push(Line::from(""));
+            lines.push(Line::from(Span::styled(
+                "output",
+                Style::default().fg(p.subtle).add_modifier(Modifier::BOLD),
+            )));
+        }
+    }
+    if meta.output.is_empty() && meta.file.is_none() {
         lines.push(Line::from(Span::styled(
             "No output captured.",
             Style::default().fg(p.muted),
         )));
-    } else {
+    } else if !meta.output.is_empty() {
         for l in meta.output.lines() {
             lines.push(Line::from(Span::styled(
                 l.to_string(),
@@ -1595,11 +1806,42 @@ fn draw_approval(frame: &mut Frame, area: Rect, app: &App, p: &Palette) {
         ]));
     }
     lines.push(Line::from(""));
-    for l in approval.args_preview.lines().take(10) {
-        lines.push(Line::from(Span::styled(
-            fit(l, rect.width.saturating_sub(4) as usize),
-            Style::default().fg(p.muted),
-        )));
+    if let Some(file) = &approval.file {
+        let label = match file.action {
+            FileAction::Create => "Create",
+            FileAction::Update => "Update",
+        };
+        lines.push(Line::from(vec![
+            Span::styled(
+                format!("{label} "),
+                Style::default().fg(p.accent).add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(file.path.clone(), Style::default().fg(p.fg)),
+            Span::styled(
+                format!("  +{} -{}", file.additions, file.deletions),
+                Style::default().fg(p.muted),
+            ),
+        ]));
+        let max_lines = rect.height.saturating_sub(12) as usize;
+        for line in file.diff.iter().take(max_lines) {
+            let text = fit(&line.text, rect.width.saturating_sub(14) as usize);
+            let mut shown = line.clone();
+            shown.text = text;
+            push_diff_line(&mut lines, &shown, "  ", p, false);
+        }
+        if file.diff.len() > max_lines {
+            lines.push(Line::from(Span::styled(
+                format!("  … {} more lines", file.diff.len() - max_lines),
+                Style::default().fg(p.accent),
+            )));
+        }
+    } else {
+        for l in approval.args_preview.lines().take(10) {
+            lines.push(Line::from(Span::styled(
+                fit(l, rect.width.saturating_sub(4) as usize),
+                Style::default().fg(p.muted),
+            )));
+        }
     }
     lines.push(Line::from(""));
     let options = ["[y] Approve once ", "[a] Always allow ", "[n] Deny"];
@@ -1755,6 +1997,7 @@ mod tests {
             app.on_agent_event(AgentEvent::ToolStarted {
                 name: "read".into(),
                 summary: "src/main.rs".into(),
+                file: None,
             });
             app.on_agent_event(AgentEvent::ToolFinished {
                 name: "read".into(),
@@ -1769,6 +2012,60 @@ mod tests {
         assert!(out.contains("read(src/main.rs)"));
         assert!(out.contains("line one"));
         assert!(out.contains("✓"));
+    }
+
+    #[test]
+    fn renders_file_write_card_with_diff() {
+        use taskcode_core::agent::{FileChangeKind, ToolFileChange};
+        let out = render(|app| {
+            app.on_agent_event(AgentEvent::ToolStarted {
+                name: "write_file".into(),
+                summary: "src/hello.rs".into(),
+                file: Some(ToolFileChange {
+                    path: "src/hello.rs".into(),
+                    kind: FileChangeKind::Create,
+                    old: String::new(),
+                    new: "fn main() {\n    println!(\"hi\");\n}".into(),
+                }),
+            });
+            app.on_agent_event(AgentEvent::ToolFinished {
+                name: "write_file".into(),
+                output: "Wrote 40 bytes (3 lines) to src/hello.rs".into(),
+                is_error: false,
+            });
+            app.on_agent_event(AgentEvent::Idle);
+        });
+        assert!(out.contains("Write(src/hello.rs)"));
+        assert!(out.contains("Created 3 line(s)"));
+        assert!(out.contains("fn main()"));
+        assert!(out.contains("println!"));
+    }
+
+    #[test]
+    fn renders_edit_card_with_add_and_remove() {
+        use taskcode_core::agent::{FileChangeKind, ToolFileChange};
+        let out = render(|app| {
+            app.on_agent_event(AgentEvent::ToolStarted {
+                name: "edit_file".into(),
+                summary: "src/lib.rs".into(),
+                file: Some(ToolFileChange {
+                    path: "src/lib.rs".into(),
+                    kind: FileChangeKind::Update,
+                    old: "let value = 1;".into(),
+                    new: "let value = 2;".into(),
+                }),
+            });
+            app.on_agent_event(AgentEvent::ToolFinished {
+                name: "edit_file".into(),
+                output: "Edited src/lib.rs: 1 replacement(s)".into(),
+                is_error: false,
+            });
+            app.on_agent_event(AgentEvent::Idle);
+        });
+        assert!(out.contains("Update(src/lib.rs)"));
+        assert!(out.contains("+1 -1"));
+        assert!(out.contains("let value = 1;"));
+        assert!(out.contains("let value = 2;"));
     }
 
     #[test]

@@ -1,6 +1,6 @@
 use ratatui::backend::TestBackend;
 use ratatui::Terminal;
-use taskcode_core::agent::AgentEvent;
+use taskcode_core::agent::{AgentEvent, FileChangeKind, ToolFileChange};
 use taskcode_safety::Mode;
 use taskcode_tui::{draw, App, CommandItem, EntryKind, ProviderEntry, StatusInfo, ThemeKind};
 
@@ -52,6 +52,7 @@ fn main() {
     app.on_agent_event(AgentEvent::ToolStarted {
         name: "read".into(),
         summary: "crates/tui/src/ui.rs".into(),
+        file: None,
     });
     app.on_agent_event(AgentEvent::ToolFinished {
         name: "read".into(),
@@ -61,10 +62,26 @@ fn main() {
     app.on_agent_event(AgentEvent::ToolStarted {
         name: "bash".into(),
         summary: "cargo test --workspace".into(),
+        file: None,
     });
     app.on_agent_event(AgentEvent::ToolFinished {
         name: "bash".into(),
         output: "test result: ok. 27 passed; 0 failed".into(),
+        is_error: false,
+    });
+    app.on_agent_event(AgentEvent::ToolStarted {
+        name: "write_file".into(),
+        summary: "src/hello.rs".into(),
+        file: Some(ToolFileChange {
+            path: "src/hello.rs".into(),
+            kind: FileChangeKind::Create,
+            old: String::new(),
+            new: "fn main() {\n    println!(\"hello from TASK CODE\");\n}\n".into(),
+        }),
+    });
+    app.on_agent_event(AgentEvent::ToolFinished {
+        name: "write_file".into(),
+        output: "Wrote 47 bytes (3 lines) to src/hello.rs".into(),
         is_error: false,
     });
     app.on_agent_event(AgentEvent::TextDelta("# Done\n\nImplemented `markdown.rs` with **styled spans**.\n\n```rust\nfn main() {\n    println!(\"hello\");\n}\n```\n\n- Fast rendering\n- Clean diffs".into()));

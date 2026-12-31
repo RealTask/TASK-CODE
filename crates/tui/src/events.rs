@@ -450,7 +450,7 @@ pub fn entry_prefix(kind: EntryKind) -> &'static str {
     match kind {
         EntryKind::User => "❯ ",
         EntryKind::Assistant => "● ",
-        EntryKind::Tool => "● ",
+        EntryKind::Tool => "⏺ ",
         EntryKind::Info => "· ",
         EntryKind::Error => "✗ ",
     }

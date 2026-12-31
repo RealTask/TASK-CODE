@@ -17,7 +17,7 @@ async fn print_events(mut rx: mpsc::UnboundedReceiver<AgentEvent>, json: bool) {
                 AgentEvent::TextDelta(text) => {
                     json_line(serde_json::json!({"type": "text_delta", "text": text}))
                 }
-                AgentEvent::ToolStarted { name, summary } => json_line(
+                AgentEvent::ToolStarted { name, summary, .. } => json_line(
                     serde_json::json!({"type": "tool_started", "name": name, "summary": summary}),
                 ),
                 AgentEvent::ToolFinished {
@@ -56,7 +56,9 @@ async fn print_events(mut rx: mpsc::UnboundedReceiver<AgentEvent>, json: bool) {
                     print!("{text}");
                     let _ = std::io::stdout().flush();
                 }
-                AgentEvent::ToolStarted { name, summary } => eprintln!("\n[{}] {}", name, summary),
+                AgentEvent::ToolStarted { name, summary, .. } => {
+                    eprintln!("\n[{}] {}", name, summary)
+                }
                 AgentEvent::ToolFinished { name, is_error, .. } => {
                     eprintln!("[{}] {}", name, if is_error { "failed" } else { "ok" })
                 }

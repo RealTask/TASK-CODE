@@ -10,6 +10,7 @@
 - Binary: `taskcode` · Linux, macOS and Windows
 - One binary, no runtime dependencies · cold start well under 100 ms
 - Streaming Markdown chat, animated boot logo and mascot, diff/approval prompts
+- Claude Code-style tool cards: animated file creation/update diffs, thinking glyph, diff preview in approval prompts
 - Permission modes, checkpoints with `/undo`, secret redaction, destructive-command guard
 - Skills, custom slash commands, subagents, MCP client, hooks, sessions, context compaction, loop commands
 - Any OpenAI-compatible provider, plus Anthropic and Ollama, with built-in presets
@@ -31,6 +32,10 @@
 | Provider Manager | Add OpenAI-compatible provider |
 | --- | --- |
 | ![Provider Manager](docs/screenshots/provider.svg) | ![Add provider form](docs/screenshots/provider-form.svg) |
+
+| File creation animation | |
+| --- | --- |
+| ![Animated file write card](docs/screenshots/file-animation.svg) | |
 
 ---
 
@@ -291,6 +296,7 @@ The terminal UI is built around a fast, low-noise workflow:
 | `/undo` | restore files from the last edit checkpoint |
 | `/diff` | git diff of the working tree |
 | `/cost` | turns, tokens, cost, context usage |
+| `/export [path]` | export the conversation to a Markdown file |
 | `/init` | create `TASKCODE.md` |
 | `/skills`, `/skill <name>` | list skills / load one |
 | `/commands` | list custom commands from `.taskcode/commands` |
@@ -305,6 +311,12 @@ The terminal UI is built around a fast, low-noise workflow:
 | `/exit` | quit |
 
 Every loop shows round number and cost, has a hard round cap (`[agent] loop_max_rounds`), stops on `Esc`, and is instructed never to delete or weaken tests to pass.
+
+Composer shortcuts: start a line with `!` to run a shell command directly
+(through the sandbox, without a model turn), type `@` to reference project
+files, and `/` for commands. File tools render as Claude Code-style cards:
+`Write(path)` / `Update(path)` with an animated line-by-line diff preview,
+`+N -M` stats, and a full diff in the `Enter` / `Ctrl+O` inspector.
 
 ### CLI
 

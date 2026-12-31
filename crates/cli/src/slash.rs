@@ -28,6 +28,7 @@ pub const BUILTIN_COMMANDS: &[(&str, &str, &str)] = &[
     ("undo", "restore files from the last checkpoint", ""),
     ("diff", "show git diff of the working tree", ""),
     ("cost", "show tokens, turns and cost", ""),
+    ("export", "export the conversation to Markdown", "[path]"),
     ("init", "create TASKCODE.md project rules", ""),
     ("skills", "list available skills", ""),
     ("skill", "load and show a skill", "<name>"),
@@ -85,6 +86,7 @@ Commands:
   /undo                 restore the files from the last edit checkpoint
   /diff                 show git diff of the working tree
   /cost                 show turns, tokens, cost and context usage
+  /export [path]        export the conversation to a Markdown file
   /init                 create TASKCODE.md project rules
   /skills               list skills
   /skill <name>         load and show a skill
@@ -99,7 +101,7 @@ Commands:
   /review-loop          subagent reviews changes, you fix, up to 3 rounds
   /exit                 quit
 
-Keys: ⏎ send · ⇧⏎ newline · Tab autocomplete · @ files · Ctrl+P palette · ? help
+Keys: ⏎ send · ⇧⏎ newline · Tab autocomplete · @ files · ! bash · Ctrl+P palette · ? help
       PgUp/PgDn/wheel scroll · Ctrl+B todos · Ctrl+T theme · Ctrl+L clear · Esc cancel";
 
 /// Result of handling a slash command.
@@ -302,6 +304,55 @@ async fn provider_command(agent: &mut Agent, rest: &str) -> String {
 }
 
 /// Handle a slash command. Returns the outcome, or `None` if `input` is not a command.
+/// Write the current conversation to a Markdown file and return a status line.
+fn export_transcript(agent: &Agent, rest: &str) -> String {
+    use std::path::PathBuf;
+    let path: PathBuf = if rest.trim().is_empty() {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        agent
+            .root
+            .join(".taskcode")
+            .join("exports")
+            .join(format!("session-{stamp}.md"))
+    } else {
+        let p = PathBuf::from(rest.trim());
+        if p.is_absolute() {
+            p
+        } else {
+            agent.root.join(p)
+        }
+    };
+    if let Some(parent) = path.parent() {
+        if let Err(e) = std::fs::create_dir_all(parent) {
+            return format!("error: cannot create {}: {e}", parent.display());
+        }
+    }
+    let mut out = String::from("# TASK CODE transcript\n\n");
+    for msg in &agent.messages {
+        let text = msg.text();
+        if text.trim().is_empty() {
+            continue;
+        }
+        let role = match msg.role {
+            taskcode_llm::Role::User => "User",
+            taskcode_llm::Role::Assistant => "Assistant",
+            taskcode_llm::Role::System => "System",
+        };
+        out.push_str(&format!("## {role}\n\n{text}\n\n"));
+    }
+    match std::fs::write(&path, out) {
+        Ok(()) => format!(
+            "exported {} message(s) to {}",
+            agent.messages.len(),
+            path.display()
+        ),
+        Err(e) => format!("error: cannot write {}: {e}", path.display()),
+    }
+}
+
 pub async fn dispatch(agent: &mut Agent, input: &str) -> Option<SlashOutcome> {
     let trimmed = input.trim();
     if !trimmed.starts_with('/') {
@@ -377,6 +428,7 @@ pub async fn dispatch(agent: &mut Agent, input: &str) -> Option<SlashOutcome> {
             agent.budget.output_tokens,
             agent.context_pct()
         )),
+        "/export" => SlashOutcome::message(export_transcript(agent, rest)),
         "/init" => match agent.init_project_file() {
             Ok((path, true)) => SlashOutcome::message(format!("created {}", path.display())),
             Ok((path, false)) => {
@@ -522,5 +574,37 @@ mod tests {
             other => panic!("unexpected outcome: {other:?}"),
         }
         let _ = fs::remove_dir_all(&root);
+    }
+}
+
+#[cfg(test)]
+mod export_tests {
+    use super::*;
+    use std::sync::Arc;
+    use taskcode_core::config::Config;
+    use taskcode_llm::mock::MockProvider;
+
+    #[tokio::test]
+    async fn export_writes_markdown_transcript() {
+        let root = std::env::temp_dir().join(format!("taskcode-export-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let mut cfg = Config::default();
+        cfg.provider.kind = "mock".into();
+        cfg.provider.model = "mock-model".into();
+        let provider = Arc::new(MockProvider::new("mock-model"));
+        let mut agent = Agent::with_provider(cfg, &root, provider).unwrap();
+        agent
+            .messages
+            .push(taskcode_llm::Message::user_text("hello export"));
+
+        let outcome = dispatch(&mut agent, "/export notes.md").await.unwrap();
+        match outcome {
+            SlashOutcome::Message(msg) => assert!(msg.contains("exported")),
+            other => panic!("unexpected outcome: {other:?}"),
+        }
+        let text = std::fs::read_to_string(root.join("notes.md")).unwrap();
+        assert!(text.contains("# TASK CODE transcript"));
+        assert!(text.contains("hello export"));
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

@@ -5,11 +5,12 @@
 //! agent events alike, and are unit-tested without a real terminal.
 
 use crate::anim::AnimState;
+use crate::diff::{diff_lines, diff_stats, DiffLine};
 use crate::markdown::strip_ansi;
 use crate::provider::{ProviderEntry, ProviderManager};
 use crate::theme::ThemeKind;
 use std::time::{Duration, Instant};
-use taskcode_core::agent::{AgentEvent, ApprovalDecision};
+use taskcode_core::agent::{AgentEvent, ApprovalDecision, FileChangeKind, ToolFileChange};
 use taskcode_safety::Mode;
 use taskcode_tools::TodoItem;
 use tokio::sync::oneshot;
@@ -30,6 +31,137 @@ pub enum ToolStatus {
     Error,
 }
 
+/// Maximum diff lines shown inline in a tool card.
+pub const FILE_PREVIEW_LINES: usize = 12;
+
+/// Whether a file tool created a new file or updated an existing one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FileAction {
+    Create,
+    Update,
+}
+
+/// Diff and reveal-animation state for a file-writing tool call.
+#[derive(Clone, Debug)]
+pub struct FileMeta {
+    pub path: String,
+    pub action: FileAction,
+    pub diff: Vec<DiffLine>,
+    pub additions: usize,
+    pub deletions: usize,
+    /// Animation tick at which the file change started.
+    pub started_tick: u64,
+    /// Animation tick at which the tool finished.
+    pub finished_tick: Option<u64>,
+}
+
+impl FileMeta {
+    pub fn from_text(
+        path: impl Into<String>,
+        action: FileAction,
+        old: &str,
+        new: &str,
+        tick: u64,
+    ) -> Self {
+        let diff = diff_lines(old, new);
+        let stats = diff_stats(&diff);
+        Self {
+            path: path.into(),
+            action,
+            diff,
+            additions: stats.additions,
+            deletions: stats.deletions,
+            started_tick: tick,
+            finished_tick: None,
+        }
+    }
+
+    pub fn from_change(change: &ToolFileChange, tick: u64) -> Self {
+        let action = match change.kind {
+            FileChangeKind::Create => FileAction::Create,
+            FileChangeKind::Update => FileAction::Update,
+        };
+        Self::from_text(change.path.clone(), action, &change.old, &change.new, tick)
+    }
+
+    /// Build a preview for an approval prompt from raw tool arguments.
+    pub fn from_args(tool: &str, args: &serde_json::Value, tick: u64) -> Option<Self> {
+        let text = |key: &str| {
+            args.get(key)
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string()
+        };
+        let path = text("path");
+        if path.is_empty() {
+            return None;
+        }
+        match tool {
+            "write_file" => Some(Self::from_text(
+                path,
+                FileAction::Create,
+                "",
+                &text("content"),
+                tick,
+            )),
+            "edit_file" => Some(Self::from_text(
+                path,
+                FileAction::Update,
+                &text("old_string"),
+                &text("new_string"),
+                tick,
+            )),
+            "multi_edit" => {
+                let edits = args.get("edits")?.as_array()?;
+                let mut old = Vec::new();
+                let mut new = Vec::new();
+                for edit in edits {
+                    old.push(
+                        edit.get("old_string")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string(),
+                    );
+                    new.push(
+                        edit.get("new_string")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string(),
+                    );
+                }
+                Some(Self::from_text(
+                    path,
+                    FileAction::Update,
+                    &old.join("\n"),
+                    &new.join("\n"),
+                    tick,
+                ))
+            }
+            _ => None,
+        }
+    }
+
+    /// Number of diff lines currently visible, animated over about
+    /// `FILE_PREVIEW_LINES` ticks regardless of file size.
+    pub fn visible_lines(&self, anim: &AnimState) -> usize {
+        let total = self.diff.len();
+        if total == 0 || !anim.enabled {
+            return total;
+        }
+        let elapsed = anim.tick.saturating_sub(self.started_tick) as usize;
+        let per_tick = (total / FILE_PREVIEW_LINES).max(1);
+        (elapsed.max(1).saturating_mul(per_tick)).min(total)
+    }
+
+    pub fn total_lines(&self) -> usize {
+        self.diff.len()
+    }
+
+    pub fn is_fully_revealed(&self, anim: &AnimState) -> bool {
+        self.visible_lines(anim) >= self.diff.len()
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct ToolMeta {
     pub name: String,
@@ -38,6 +170,7 @@ pub struct ToolMeta {
     pub status: ToolStatus,
     pub started_at: Option<Instant>,
     pub duration_ms: Option<u64>,
+    pub file: Option<FileMeta>,
 }
 
 #[derive(Clone, Debug)]
@@ -64,6 +197,7 @@ pub struct PendingApproval {
     pub summary: String,
     pub args_preview: String,
     pub reason: Option<String>,
+    pub file: Option<FileMeta>,
     pub respond: oneshot::Sender<ApprovalDecision>,
 }
 
@@ -163,6 +297,8 @@ pub struct App {
     pub approval: Option<PendingApproval>,
     pub question: Option<PendingQuestion>,
     pub busy: bool,
+    /// Characters streamed in the current turn (shown in the thinking line).
+    pub stream_chars: usize,
     pub should_quit: bool,
     /// Number of wrapped lines scrolled back from the bottom (0 = pinned to bottom).
     pub scroll: usize,
@@ -198,6 +334,7 @@ impl App {
             approval: None,
             question: None,
             busy: false,
+            stream_chars: 0,
             should_quit: false,
             scroll: 0,
             note: String::new(),
@@ -234,8 +371,17 @@ impl App {
     }
 
     pub fn set_busy(&mut self, busy: bool) {
+        if busy {
+            if self.busy_since.is_none() {
+                self.busy_since = Some(Instant::now());
+            }
+            if !self.busy {
+                self.stream_chars = 0;
+            }
+        } else {
+            self.busy_since = None;
+        }
         self.busy = busy;
-        self.busy_since = if busy { Some(Instant::now()) } else { None };
     }
 
     pub fn busy_elapsed(&self) -> Option<Duration> {
@@ -328,6 +474,7 @@ impl App {
         match ev {
             AgentEvent::TextDelta(text) => {
                 self.set_busy(true);
+                self.stream_chars = self.stream_chars.saturating_add(text.chars().count());
                 let append = match self.entries.last_mut() {
                     Some(last) if last.kind == EntryKind::Assistant && !last.done => {
                         last.text.push_str(&text);
@@ -345,8 +492,13 @@ impl App {
                 }
                 self.scroll = 0;
             }
-            AgentEvent::ToolStarted { name, summary } => {
+            AgentEvent::ToolStarted {
+                name,
+                summary,
+                file,
+            } => {
                 self.set_busy(true);
+                let file = file.map(|change| FileMeta::from_change(&change, self.anim.tick));
                 self.entries.push(ChatEntry {
                     kind: EntryKind::Tool,
                     text: summary.clone(),
@@ -358,6 +510,7 @@ impl App {
                         status: ToolStatus::Running,
                         started_at: Some(Instant::now()),
                         duration_ms: None,
+                        file,
                     }),
                 });
                 self.scroll = 0;
@@ -383,6 +536,9 @@ impl App {
                         meta.status = status;
                         meta.output = clean;
                         meta.duration_ms = meta.started_at.map(|t| t.elapsed().as_millis() as u64);
+                        if let Some(file) = meta.file.as_mut() {
+                            file.finished_tick = Some(self.anim.tick);
+                        }
                     }
                     entry.done = true;
                 } else {
@@ -397,6 +553,7 @@ impl App {
                             status,
                             started_at: None,
                             duration_ms: None,
+                            file: None,
                         }),
                     });
                 }
@@ -414,11 +571,13 @@ impl App {
                     .chars()
                     .take(2000)
                     .collect();
+                let file = FileMeta::from_args(&tool, &args, self.anim.tick);
                 self.approval = Some(PendingApproval {
                     tool,
                     summary,
                     args_preview,
                     reason,
+                    file,
                     respond,
                 });
                 self.approval_selected = 0;
@@ -970,6 +1129,7 @@ mod tests {
         a.on_agent_event(AgentEvent::ToolStarted {
             name: "read".into(),
             summary: "src/main.rs".into(),
+            file: None,
         });
         assert_eq!(a.entries.len(), 1);
         assert_eq!(

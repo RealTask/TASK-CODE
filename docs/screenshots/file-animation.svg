@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1212 780" width="1212" height="780" role="img" aria-label="TASK CODE terminal UI - file-animation">
+<rect x="0.5" y="0.5" width="1211" height="779" rx="10" fill="#0b0d11" stroke="#2a2f38"/>
+<line x1="1" y1="34" x2="1211" y2="34" stroke="#2a2f38"/>
+<circle cx="22" cy="17.0" r="5" fill="#ff5f56"/>
+<circle cx="42" cy="17.0" r="5" fill="#ffbd2e"/>
+<circle cx="62" cy="17.0" r="5" fill="#27c93f"/>
+<text x="606.0" y="22.0" text-anchor="middle" font-family="'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="13" fill="#6c7480">TASK CODE</text>
+<text x="1196" y="22.0" text-anchor="end" font-family="'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="13" fill="#4b525d">118x34</text>
+<g font-family="'DejaVu Sans Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace" font-size="16" xml:space="preserve">
+<rect x="636" y="50" width="50" height="21" fill="#302d28"/>
+<text x="26" y="66" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">◆</text>
+<text x="46" y="66" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">TASK</text>
+<text x="96" y="66" textLength="40" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">CODE</text>
+<text x="156" y="66" textLength="10" lengthAdjust="spacing" fill="#8d887e">⎇</text>
+<text x="176" y="66" textLength="40" lengthAdjust="spacing" fill="#8d887e">main</text>
+<text x="646" y="66" textLength="30" lengthAdjust="spacing" font-weight="bold" fill="#e5b567">ask</text>
+<text x="696" y="66" textLength="160" lengthAdjust="spacing" fill="#e6e3dc">taskcode-default</text>
+<text x="876" y="66" textLength="80" lengthAdjust="spacing" fill="#d97757">███░░░░░</text>
+<text x="966" y="66" textLength="30" lengthAdjust="spacing" fill="#8d887e">38%</text>
+<text x="1016" y="66" textLength="70" lengthAdjust="spacing" fill="#a39e94">$0.0842</text>
+<text x="1106" y="66" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">✢</text>
+<text x="1126" y="66" textLength="70" lengthAdjust="spacing" font-weight="bold" fill="#d97757">working</text>
+<text x="16" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#8ad3b2">❯</text>
+<text x="36" y="108" textLength="60" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">Create</text>
+<text x="106" y="108" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">a</text>
+<text x="126" y="108" textLength="50" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">small</text>
+<text x="186" y="108" textLength="30" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">CLI</text>
+<text x="226" y="108" textLength="50" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">entry</text>
+<text x="286" y="108" textLength="50" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">point</text>
+<text x="16" y="129" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#8ab4f8">⏺</text>
+<text x="36" y="129" textLength="50" lengthAdjust="spacing" font-weight="bold" fill="#e6e3dc">Write</text>
+<text x="86" y="129" textLength="130" lengthAdjust="spacing" fill="#d97757">(src/main.rs)</text>
+<text x="236" y="129" textLength="10" lengthAdjust="spacing" fill="#d97757">✢</text>
+<text x="36" y="150" textLength="10" lengthAdjust="spacing" fill="#646059">⎿</text>
+<text x="66" y="150" textLength="80" lengthAdjust="spacing" fill="#d97757">Creating</text>
+<text x="156" y="150" textLength="50" lengthAdjust="spacing" fill="#d97757">file…</text>
+<text x="216" y="150" textLength="30" lengthAdjust="spacing" fill="#d97757">4/8</text>
+<text x="256" y="150" textLength="50" lengthAdjust="spacing" fill="#d97757">lines</text>
+<text x="326" y="150" textLength="120" lengthAdjust="spacing" fill="#646059">[#####.....]</text>
+<text x="456" y="150" textLength="30" lengthAdjust="spacing" fill="#646059">50%</text>
+<text x="96" y="171" textLength="10" lengthAdjust="spacing" fill="#646059">1</text>
+<text x="116" y="171" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#73cc95">+</text>
+<text x="136" y="171" textLength="30" lengthAdjust="spacing" fill="#73cc95">use</text>
+<text x="176" y="171" textLength="80" lengthAdjust="spacing" fill="#73cc95">std::io;</text>
+<text x="96" y="192" textLength="10" lengthAdjust="spacing" fill="#646059">2</text>
+<text x="116" y="192" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#73cc95">+</text>
+<text x="96" y="213" textLength="10" lengthAdjust="spacing" fill="#646059">3</text>
+<text x="116" y="213" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#73cc95">+</text>
+<text x="136" y="213" textLength="20" lengthAdjust="spacing" fill="#73cc95">fn</text>
+<text x="166" y="213" textLength="60" lengthAdjust="spacing" fill="#73cc95">main()</text>
+<text x="236" y="213" textLength="10" lengthAdjust="spacing" fill="#73cc95">{</text>
+<text x="96" y="234" textLength="10" lengthAdjust="spacing" fill="#646059">4</text>
+<text x="116" y="234" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#73cc95">+</text>
+<text x="176" y="234" textLength="140" lengthAdjust="spacing" fill="#73cc95">println!(&quot;TASK</text>
+<text x="326" y="234" textLength="70" lengthAdjust="spacing" fill="#73cc95">CODE&quot;);</text>
+<text x="396" y="234" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">▍</text>
+<text x="26" y="276" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">✢</text>
+<text x="46" y="276" textLength="90" lengthAdjust="spacing" fill="#d97757">Thinking…</text>
+<text x="146" y="276" textLength="10" lengthAdjust="spacing" fill="#d97757">·</text>
+<text x="166" y="276" textLength="20" lengthAdjust="spacing" fill="#d97757">1s</text>
+<text x="206" y="276" textLength="10" lengthAdjust="spacing" fill="#646059">·</text>
+<text x="236" y="276" textLength="30" lengthAdjust="spacing" fill="#646059">Esc</text>
+<text x="276" y="276" textLength="20" lengthAdjust="spacing" fill="#646059">to</text>
+<text x="306" y="276" textLength="90" lengthAdjust="spacing" fill="#646059">interrupt</text>
+<text x="16" y="675" textLength="10" lengthAdjust="spacing" fill="#d97757">✢</text>
+<text x="36" y="675" textLength="80" lengthAdjust="spacing" fill="#d97757">thinking</text>
+<text x="136" y="675" textLength="10" lengthAdjust="spacing" fill="#646059">·</text>
+<text x="166" y="675" textLength="30" lengthAdjust="spacing" fill="#646059">Esc</text>
+<text x="206" y="675" textLength="20" lengthAdjust="spacing" fill="#646059">to</text>
+<text x="236" y="675" textLength="60" lengthAdjust="spacing" fill="#646059">cancel</text>
+<text x="1146" y="675" textLength="40" lengthAdjust="spacing" fill="#646059">dark</text>
+<text x="16" y="696" textLength="10" lengthAdjust="spacing" fill="#3d3a35">╭</text>
+<text x="36" y="696" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">❯</text>
+<text x="56" y="696" textLength="70" lengthAdjust="spacing" fill="#8d887e">Message</text>
+<text x="126" y="696" textLength="1070" lengthAdjust="spacing" fill="#3d3a35">──────────────────────────────────────────────────────────────────────────────────────────────────────────╮</text>
+<text x="16" y="717" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="46" y="717" textLength="30" lengthAdjust="spacing" fill="#646059">Ask</text>
+<text x="86" y="717" textLength="90" lengthAdjust="spacing" fill="#646059">anything,</text>
+<text x="186" y="717" textLength="10" lengthAdjust="spacing" fill="#646059">/</text>
+<text x="206" y="717" textLength="30" lengthAdjust="spacing" fill="#646059">for</text>
+<text x="246" y="717" textLength="90" lengthAdjust="spacing" fill="#646059">commands,</text>
+<text x="346" y="717" textLength="10" lengthAdjust="spacing" fill="#646059">@</text>
+<text x="366" y="717" textLength="20" lengthAdjust="spacing" fill="#646059">to</text>
+<text x="396" y="717" textLength="60" lengthAdjust="spacing" fill="#646059">attach</text>
+<text x="466" y="717" textLength="10" lengthAdjust="spacing" fill="#646059">a</text>
+<text x="486" y="717" textLength="50" lengthAdjust="spacing" fill="#646059">file…</text>
+<text x="1186" y="717" textLength="10" lengthAdjust="spacing" fill="#3d3a35">│</text>
+<text x="16" y="738" textLength="1180" lengthAdjust="spacing" fill="#3d3a35">╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯</text>
+<rect x="16" y="743" width="30" height="21" fill="#262420"/>
+<rect x="106" y="743" width="40" height="21" fill="#262420"/>
+<rect x="236" y="743" width="30" height="21" fill="#262420"/>
+<rect x="366" y="743" width="30" height="21" fill="#262420"/>
+<rect x="466" y="743" width="30" height="21" fill="#262420"/>
+<rect x="556" y="743" width="80" height="21" fill="#262420"/>
+<rect x="726" y="743" width="30" height="21" fill="#262420"/>
+<rect x="816" y="743" width="80" height="21" fill="#262420"/>
+<text x="26" y="759" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">⏎</text>
+<text x="46" y="759" textLength="40" lengthAdjust="spacing" fill="#646059">send</text>
+<text x="116" y="759" textLength="20" lengthAdjust="spacing" font-weight="bold" fill="#d97757">⇧⏎</text>
+<text x="146" y="759" textLength="70" lengthAdjust="spacing" fill="#646059">newline</text>
+<text x="246" y="759" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">/</text>
+<text x="266" y="759" textLength="80" lengthAdjust="spacing" fill="#646059">commands</text>
+<text x="376" y="759" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">@</text>
+<text x="396" y="759" textLength="50" lengthAdjust="spacing" fill="#646059">files</text>
+<text x="476" y="759" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">!</text>
+<text x="496" y="759" textLength="40" lengthAdjust="spacing" fill="#646059">bash</text>
+<text x="566" y="759" textLength="60" lengthAdjust="spacing" font-weight="bold" fill="#d97757">Ctrl+P</text>
+<text x="636" y="759" textLength="70" lengthAdjust="spacing" fill="#646059">palette</text>
+<text x="736" y="759" textLength="10" lengthAdjust="spacing" font-weight="bold" fill="#d97757">?</text>
+<text x="756" y="759" textLength="40" lengthAdjust="spacing" fill="#646059">help</text>
+<text x="826" y="759" textLength="60" lengthAdjust="spacing" font-weight="bold" fill="#d97757">Ctrl+C</text>
+<text x="896" y="759" textLength="40" lengthAdjust="spacing" fill="#646059">quit</text>
+</g></svg>

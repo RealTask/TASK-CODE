@@ -18,6 +18,9 @@ pub const CRAB: [&str; 3] = ["(\\/) (o_o) (\\/)", "(\\/) (-_-) (\\/)", "(\\|) (^
 
 pub const SPINNER: [&str; 8] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧"];
 
+/// Claude Code-style thinking glyphs (animated star sequence).
+pub const THINKING: [&str; 6] = ["·", "✢", "✳", "✶", "✻", "✽"];
+
 pub const BOOT_MS: u64 = 450;
 
 #[derive(Clone, Debug)]
@@ -75,6 +78,22 @@ impl AnimState {
     /// Spinner frame advances every 3 ticks (~10 fps at 30 fps tick).
     pub fn spinner(&self) -> &'static str {
         SPINNER[((self.tick / 3) % SPINNER.len() as u64) as usize]
+    }
+
+    /// Claude Code-style thinking indicator, advances every 4 ticks.
+    pub fn thinking(&self) -> &'static str {
+        THINKING[((self.tick / 4) % THINKING.len() as u64) as usize]
+    }
+
+    /// Reveal progress (0..=total) for a line animation started at `start_tick`.
+    /// One line is revealed per tick; when animation is disabled everything is
+    /// visible immediately.
+    pub fn revealed_lines(&self, start_tick: u64, total: usize) -> usize {
+        if !self.enabled {
+            return total;
+        }
+        let elapsed = self.tick.saturating_sub(start_tick) as usize;
+        elapsed.max(1).min(total)
     }
 
     /// Idle mascot alternates between open eyes and blinking; happy after a finished turn.
@@ -178,6 +197,26 @@ mod tests {
         assert_eq!(progress_bar(66, 10), "[######....] 66%");
         assert_eq!(progress_bar(100, 4), "[####] 100%");
         assert_eq!(progress_bar(0, 4), "[....] 0%");
+    }
+
+    #[test]
+    fn thinking_and_reveal_progress() {
+        let mut a = AnimState::new(true);
+        assert_eq!(a.revealed_lines(0, 5), 1);
+        a.advance(16);
+        a.advance(16);
+        assert_eq!(a.revealed_lines(0, 5), 2);
+        a.advance(16);
+        assert_eq!(a.revealed_lines(0, 5), 3);
+        assert_eq!(a.revealed_lines(0, 0), 0);
+        let first = a.thinking();
+        a.advance(16);
+        a.advance(16);
+        a.advance(16);
+        a.advance(16);
+        assert_ne!(first, a.thinking());
+        let off = AnimState::new(false);
+        assert_eq!(off.revealed_lines(0, 5), 5);
     }
 
     #[test]

@@ -24,12 +24,32 @@ use taskcode_tools::{builtin_registry, truncate_output, ToolContext, ToolOutput,
 use tokio::sync::{mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
 
+/// Whether a file tool creates a new file or changes an existing one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FileChangeKind {
+    Create,
+    Update,
+}
+
+/// Preview of a file change emitted with `ToolStarted` so the TUI can animate
+/// the write/edit (and show a diff) while the tool runs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ToolFileChange {
+    pub path: String,
+    pub kind: FileChangeKind,
+    /// Previous text for updates, empty for new files.
+    pub old: String,
+    /// New text written or inserted.
+    pub new: String,
+}
+
 #[derive(Debug)]
 pub enum AgentEvent {
     TextDelta(String),
     ToolStarted {
         name: String,
         summary: String,
+        file: Option<ToolFileChange>,
     },
     ToolFinished {
         name: String,
@@ -105,6 +125,76 @@ fn is_edit_tool(name: &str) -> bool {
         name,
         "write_file" | "edit_file" | "multi_edit" | "apply_patch" | "undo"
     )
+}
+
+impl Agent {
+    /// Build a diff preview for file-writing tools from their arguments.
+    fn file_change_for(&self, name: &str, input: &Value) -> Option<ToolFileChange> {
+        let text = |key: &str| {
+            input
+                .get(key)
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string()
+        };
+        let path = text("path");
+        if path.is_empty() {
+            return None;
+        }
+        match name {
+            "write_file" => {
+                let new = text("content");
+                let old = if Path::new(&path).is_absolute() {
+                    None
+                } else {
+                    std::fs::read_to_string(self.root.join(&path)).ok()
+                };
+                let kind = if old.is_some() {
+                    FileChangeKind::Update
+                } else {
+                    FileChangeKind::Create
+                };
+                Some(ToolFileChange {
+                    path,
+                    kind,
+                    old: old.unwrap_or_default(),
+                    new,
+                })
+            }
+            "edit_file" => Some(ToolFileChange {
+                path,
+                kind: FileChangeKind::Update,
+                old: text("old_string"),
+                new: text("new_string"),
+            }),
+            "multi_edit" => {
+                let edits = input.get("edits")?.as_array()?;
+                let mut old = Vec::new();
+                let mut new = Vec::new();
+                for edit in edits {
+                    old.push(
+                        edit.get("old_string")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string(),
+                    );
+                    new.push(
+                        edit.get("new_string")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string(),
+                    );
+                }
+                Some(ToolFileChange {
+                    path,
+                    kind: FileChangeKind::Update,
+                    old: old.join("\n"),
+                    new: new.join("\n"),
+                })
+            }
+            _ => None,
+        }
+    }
 }
 
 fn summarize_call(name: &str, input: &Value) -> String {
@@ -645,9 +735,11 @@ impl Agent {
             if end > i {
                 let group = &calls[i..end];
                 for call in group {
+                    let file = self.file_change_for(&call.name, &call.input);
                     self.emit(AgentEvent::ToolStarted {
                         name: call.name.clone(),
                         summary: summarize_call(&call.name, &call.input),
+                        file,
                     });
                 }
                 let futs = group.iter().map(|call| {
@@ -749,9 +841,11 @@ impl Agent {
             }
         }
 
+        let file = self.file_change_for(&name, &call.input);
         self.emit(AgentEvent::ToolStarted {
             name: name.clone(),
             summary,
+            file,
         });
         let output = match self
             .tools

@@ -16,6 +16,8 @@ use tokio::sync::mpsc;
 enum WorkerCmd {
     Prompt(String),
     Slash(String),
+    /// Run a `!command` shell command directly (without a model turn).
+    Shell(String),
     ApplyProvider {
         section: ProviderSection,
         api_key: Option<String>,
@@ -43,6 +45,38 @@ async fn worker_loop(
                 if let Err(AgentError::Cancelled) = result {
                     agent.reset_cancel();
                 }
+            }
+            WorkerCmd::Shell(command) => {
+                let summary: String = command
+                    .lines()
+                    .next()
+                    .unwrap_or("")
+                    .chars()
+                    .take(70)
+                    .collect();
+                agent.emit(AgentEvent::ToolStarted {
+                    name: "bash".into(),
+                    summary,
+                    file: None,
+                });
+                let (output, is_error) = match agent
+                    .tools
+                    .execute(
+                        "bash",
+                        serde_json::json!({ "command": command }),
+                        &agent.ctx,
+                    )
+                    .await
+                {
+                    Ok(out) => (out.content, out.is_error),
+                    Err(e) => (format!("error: {e}"), true),
+                };
+                agent.emit(AgentEvent::ToolFinished {
+                    name: "bash".into(),
+                    output,
+                    is_error,
+                });
+                agent.emit(AgentEvent::Idle);
             }
             WorkerCmd::Slash(text) => {
                 if text.trim() == "/clear" {
@@ -390,6 +424,16 @@ fn handle_command(
     let _ = cmd_tx.send(WorkerCmd::Slash(trimmed.to_string()));
 }
 
+/// Parse a `!command` composer input into the shell command to run.
+fn shell_command(text: &str) -> Option<&str> {
+    let rest = text.trim().strip_prefix('!')?.trim();
+    if rest.is_empty() {
+        None
+    } else {
+        Some(rest)
+    }
+}
+
 pub async fn run(
     config: Config,
     root: PathBuf,
@@ -534,7 +578,12 @@ pub async fn run(
                                 app.set_busy(true);
                                 app.set_note("");
                                 app.toast_ack();
-                                let _ = cmd_tx.send(WorkerCmd::Prompt(text));
+                                let cmd = if let Some(shell) = shell_command(&text) {
+                                    WorkerCmd::Shell(shell.to_string())
+                                } else {
+                                    WorkerCmd::Prompt(text)
+                                };
+                                let _ = cmd_tx.send(cmd);
                             }
                             UiAction::Command(cmd) => handle_command(
                                 &mut app,
@@ -657,4 +706,17 @@ pub async fn run(
     ratatui::restore();
     result?;
     Ok(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shell_command;
+
+    #[test]
+    fn bang_prefix_runs_shell_command() {
+        assert_eq!(shell_command("! ls -la"), Some("ls -la"));
+        assert_eq!(shell_command("  !echo hi  "), Some("echo hi"));
+        assert_eq!(shell_command("!   "), None);
+        assert_eq!(shell_command("hello"), None);
+    }
 }
